@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.1 — 2026-12-20
+
+- Language purity fix: no more mixed/bilingual words. English mode no
+  longer shows Tamil script (title, "Auspicious times" section, Tamil
+  date line now single-language); Tamil mode clock times use
+  மு.ப./பி.ப. instead of AM/PM; Tanglish mode uses romanised Tamil
+  throughout ("Aangila naatkaatti", "(thoraayam)", Kaalai/Maalai clock
+  markers, Tanglish spellings for nakshatram/yogam/60-year names and
+  short month names). Script-purity unit tests guard every string table
+  and label in all three languages.
+
 ## 1.1.0 — 2026-12-20
 
 - Language selector (மொழி) under the header: **தமிழ்** (Tamil script),

@@ -9,8 +9,8 @@ nalla neram and vasthu direction — for Android, fully offline.
   Tamil month + date in every cell, today highlighted, selected day
   filled. 🌕 Pournami, 🌑 Amavasai, ● other observances marked in cells.
 - **Selected-day panel** under the calendar (no extra navigation):
-  - Tamil date: month (Tamil + English), day, 60-year cycle year name
-    (e.g. Margazhi 5, Parabhava), weekday in Tamil + English
+  - Tamil date: month, day, 60-year cycle year name
+    (e.g. Margazhi 5, Parabhava), weekday — in the selected language only
   - Panchangam at Chennai sunrise: thithi + paksham, nakshatram + padam,
     yogam, karanam, sunrise/sunset
   - **Nalla neram** morning/evening (wall-calendar table),
@@ -34,7 +34,9 @@ nalla neram and vasthu direction — for Android, fully offline.
   festivals/observances, vasthu directions + compass, labels and
   calendar cells. Tanglish is Tamil in English letters
   (e.g. "Nalla Neram", "Rahu Kalam", "Amavasai", "Vadakku").
-  Choice is saved on the phone; English is the default.
+  Choice is saved on the phone; English is the default. Each mode is
+  single-language: no bilingual/mixed labels (clock times included —
+  AM/PM, மு.ப./பி.ப., Kaalai/Maalai).
 - Dark mode follows system. Zero permissions, no internet.
 
 ## Accuracy

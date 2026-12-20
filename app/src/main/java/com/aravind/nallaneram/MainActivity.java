@@ -357,10 +357,9 @@ public class MainActivity extends Activity {
                 + Strings.GREG_MONTHS[lang][selMonth1 - 1] + " " + selYear, 13, sub);
         head.addView(dateLine);
         String tamilMonth = Strings.TAMIL_MONTHS[lang][d.tamil.monthIndex];
-        String tamilText = lang == Strings.EN
-                ? d.tamil.monthTamil() + " " + d.tamil.day + "  •  " + d.tamil.full()
-                : tamilMonth + " " + d.tamil.day + "  •  "
-                        + Strings.yearName(lang, d.tamil) + " " + Strings.YEAR_WORD[lang];
+        // One language only, whichever is selected (no bilingual line).
+        String tamilText = tamilMonth + " " + d.tamil.day + "  •  "
+                + Strings.yearName(lang, d.tamil) + " " + Strings.YEAR_WORD[lang];
         TextView tamilLine = tv(tamilText, 22, text);
         tamilLine.setTypeface(Typeface.DEFAULT_BOLD);
         head.addView(tamilLine);
@@ -389,7 +388,7 @@ public class MainActivity extends Activity {
         pan.addView(kv(Strings.YOGAM_L[lang], Strings.YOGAM[lang][d.yogamIndex]));
         pan.addView(kv(Strings.KARANAM_L[lang], Strings.KARANAM[lang][d.karanamIndex]));
         pan.addView(kv(Strings.SUNRISE_SUNSET[lang],
-                Panchangam.fmtTime(d.sunriseMin) + " / " + Panchangam.fmtTime(d.sunsetMin)));
+                Panchangam.fmtTime(lang, d.sunriseMin) + " / " + Panchangam.fmtTime(lang, d.sunsetMin)));
         detailBox.addView(pan);
         detailBox.addView(spacer(10));
 
@@ -398,21 +397,21 @@ public class MainActivity extends Activity {
         nn.addView(sectionTitle(Strings.NALLA_NERAM_L[lang]));
         int[] n = Panchangam.NALLA_NERAM[wd];
         nn.addView(kvColor(Strings.MORNING[lang],
-                Panchangam.fmtTime(n[0]) + " – " + Panchangam.fmtTime(n[1]), good));
+                Panchangam.fmtTime(lang, n[0]) + " – " + Panchangam.fmtTime(lang, n[1]), good));
         nn.addView(kvColor(Strings.EVENING[lang],
-                Panchangam.fmtTime(n[2]) + " – " + Panchangam.fmtTime(n[3]), good));
+                Panchangam.fmtTime(lang, n[2]) + " – " + Panchangam.fmtTime(lang, n[3]), good));
         List<String> gNames = new ArrayList<>();
         List<int[]> gowri = Panchangam.gowriGoodPeriods(d, gNames);
         StringBuilder g = new StringBuilder();
         for (int i = 0; i < gowri.size(); i++) {
             if (i > 0) g.append("\n");
             g.append(Strings.gowriName(lang, gNames.get(i)))
-                    .append("  ").append(Panchangam.fmtRange(gowri.get(i)));
+                    .append("  ").append(Panchangam.fmtRange(lang, gowri.get(i)));
         }
         nn.addView(kv(Strings.GOWRI_L[lang], g.length() == 0 ? "—" : g.toString()));
         int noon = (d.sunriseMin + d.sunsetMin) / 2;
-        nn.addView(kv(Strings.ABHIJIT[lang], Panchangam.fmtTime(noon - 24) + " – "
-                + Panchangam.fmtTime(noon + 24)
+        nn.addView(kv(Strings.ABHIJIT[lang], Panchangam.fmtTime(lang, noon - 24) + " – "
+                + Panchangam.fmtTime(lang, noon + 24)
                 + (wd == 3 ? "  " + Strings.NOT_WED[lang] : "")));
         detailBox.addView(nn);
         detailBox.addView(spacer(10));
@@ -420,9 +419,9 @@ public class MainActivity extends Activity {
         // Avoid card
         LinearLayout av = cardBox();
         av.addView(sectionTitle(Strings.AVOID[lang]));
-        av.addView(kvColor(Strings.RAHU[lang], Panchangam.fmtRange(Panchangam.RAHU_KALAM[wd]), bad));
-        av.addView(kvColor(Strings.YAMA[lang], Panchangam.fmtRange(Panchangam.YAMAGANDAM[wd]), bad));
-        av.addView(kvColor(Strings.KULIGAI[lang], Panchangam.fmtRange(Panchangam.KULIGAI[wd]), bad));
+        av.addView(kvColor(Strings.RAHU[lang], Panchangam.fmtRange(lang, Panchangam.RAHU_KALAM[wd]), bad));
+        av.addView(kvColor(Strings.YAMA[lang], Panchangam.fmtRange(lang, Panchangam.YAMAGANDAM[wd]), bad));
+        av.addView(kvColor(Strings.KULIGAI[lang], Panchangam.fmtRange(lang, Panchangam.KULIGAI[wd]), bad));
         detailBox.addView(av);
         detailBox.addView(spacer(10));
 

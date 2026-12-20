@@ -222,16 +222,17 @@ public final class Panchangam {
         return s >= w[0] - 5 && e <= w[1] + 5;
     }
 
-    public static String fmtTime(int minutes) {
+    /** Time in the chosen language: AM/PM, மு.ப./பி.ப., Kaalai/Maalai. */
+    public static String fmtTime(int lang, int minutes) {
         int h = minutes / 60, m = minutes % 60;
-        String ap = h >= 12 ? "PM" : "AM";
+        String ap = Strings.AM_PM[lang][h >= 12 ? 1 : 0];
         int h12 = h % 12;
         if (h12 == 0) h12 = 12;
         return String.format("%d:%02d %s", h12, m, ap);
     }
 
-    public static String fmtRange(int[] r) {
-        return fmtTime(r[0]) + " – " + fmtTime(r[1]);
+    public static String fmtRange(int lang, int[] r) {
+        return fmtTime(lang, r[0]) + " – " + fmtTime(lang, r[1]);
     }
 }
 
@@ -270,8 +271,8 @@ final class Strings {
          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
         {"ஜன", "பிப்", "மார்", "ஏப்", "மே", "ஜூன்",
          "ஜூலை", "ஆக", "செப்", "அக்", "நவ", "டிச"},
-        {"Jan", "Feb", "Mar", "Apr", "Me", "Joon",
-         "Joolai", "Aag", "Sep", "Akt", "Nav", "Dis"},
+        {"Jana", "Peb", "Maar", "Epr", "Me", "Joon",
+         "Joolai", "Aag", "Sept", "Akt", "Nav", "Dis"},
     };
     static final String[][] WEEKDAYS = {
         Panchangam.WEEKDAYS,
@@ -292,7 +293,8 @@ final class Strings {
         TamilCalendar.MONTHS_SHORT,
         {"சித்", "வை", "ஆனி", "ஆடி", "ஆவ", "புர",
          "ஐப்", "கார்", "மார்", "தை", "மாசி", "பங்"},
-        TamilCalendar.MONTHS_SHORT,
+        {"Chith", "Vaig", "Aani", "Aadi", "Aava", "Pura",
+         "Aipp", "Kaar", "Maarg", "Thai", "Maasi", "Pang"},
     };
     /** 60-year cycle names in Tamil script, same order as TamilCalendar.YEAR_NAMES. */
     static final String[] YEAR_NAMES_TA = {
@@ -308,10 +310,24 @@ final class Strings {
         "துன்மதி", "துந்துபி", "ருத்ரோத்காரி", "ரக்தாட்சி", "குரோதன", "அட்சய",
     };
 
+    /** 60-year cycle names in Tanglish, same order as YEAR_NAMES_TA. */
+    static final String[] YEAR_NAMES_TANGLISH = {
+        "Pirapava", "Vibava", "Sukla", "Piramodhootha", "Pirajorpatti", "Aangirasa",
+        "Sreemuga", "Pava", "Yuva", "Thaadhu", "Eesvara", "Vegudhaanya",
+        "Piramaadhi", "Vikkirama", "Vishu", "Sithirabaanu", "Subaanu", "Thaarana",
+        "Paarthiba", "Viya", "Sarvajith", "Sarvadhaari", "Virodhi", "Vikkirudhi",
+        "Kara", "Nandhana", "Vijaya", "Jeya", "Manmadha", "Thunmugi",
+        "Evilambi", "Vilambi", "Vikaari", "Saarvari", "Pilava", "Subakirudhu",
+        "Sobakirudhu", "Kurodhi", "Visuvaavasu", "Paraabava", "Pilavanga", "Keelaga",
+        "Sowmya", "Saadhaarana", "Virodhikirudhu", "Paridhaabi", "Piramaadheesa", "Aanandha",
+        "Raatchasa", "Nala", "Pingala", "Kaalayukthi", "Siththaarthi", "Rowththiri",
+        "Thunmadhi", "Thundhubi", "Rudhrodgaari", "Rakthaatchi", "Kurodhana", "Atchaya",
+    };
+
     static String yearName(int lang, TamilCalendar.TamilDate td) {
-        if (lang != TA) return td.yearName();
+        if (lang == EN) return td.yearName();
         int idx = ((td.tamilYearStartGregorian - 1987) % 60 + 60) % 60;
-        return YEAR_NAMES_TA[idx];
+        return lang == TA ? YEAR_NAMES_TA[idx] : YEAR_NAMES_TANGLISH[idx];
     }
 
     // ---- Panchangam names ----
@@ -326,7 +342,7 @@ final class Strings {
     };
     static final String[] AMAVASAI = {"Amavasai", "அமாவாசை", "Amavasai"};
     static final String[][] PAKSHA = {
-        {"Shukla paksham (valarpirai)", "Krishna paksham (theipirai)"},
+        {"Waxing moon", "Waning moon"},
         {"வளர்பிறை", "தேய்பிறை"},
         {"Valarpirai", "Theipirai"},
     };
@@ -347,7 +363,11 @@ final class Strings {
          "அஸ்தம்", "சித்திரை", "சுவாதி", "விசாகம்", "அனுஷம்", "கேட்டை",
          "மூலம்", "பூராடம்", "உத்திராடம்", "திருவோணம்", "அவிட்டம்", "சதயம்",
          "பூரட்டாதி", "உத்திரட்டாதி", "ரேவதி"},
-        Panchangam.NAKSHATRA,
+        {"Asuvini", "Barani", "Kaarthigai", "Rogini", "Mirugaseeridam", "Thiruvaadhirai",
+         "Punarpoosam", "Poosam", "Aayilyam", "Magam", "Pooram", "Uthiram",
+         "Astham", "Chithirai", "Suvaathi", "Visaakam", "Anusham", "Kettai",
+         "Moolam", "Pooraadam", "Uthiraadam", "Thiruvonam", "Avittam", "Sadhayam",
+         "Poorattaathi", "Uthirattaathi", "Revathi"},
     };
     static final String[][] YOGAM = {
         Panchangam.YOGAM,
@@ -356,7 +376,11 @@ final class Strings {
          "வியாகாதம்", "ஹர்ஷணம்", "வஜ்ரம்", "சித்தி", "வியதிபாதம்", "வரியான்",
          "பரிகம்", "சிவம்", "சித்தம்", "சாத்தியம்", "சுபம்", "சுக்லம்",
          "பிரம்மம்", "இந்திரன்", "வைதிருதி"},
-        Panchangam.YOGAM,
+        {"Vishkambam", "Preethi", "Aayushmaan", "Sowbaakkiyam", "Sobanam", "Adhigandam",
+         "Sukarman", "Dhiruthi", "Soolam", "Gandam", "Viruthi", "Dhruvam",
+         "Viyaagaatham", "Harshanam", "Vajram", "Sithi", "Viyadhibaatham", "Variyaan",
+         "Parigam", "Sivam", "Sitham", "Saathiyam", "Subam", "Suklam",
+         "Brahmmam", "Indhiran", "Vaithiruthi"},
     };
     /** 0..6 movable, 7 Kimstughna, 8 Shakuni, 9 Chatushpada, 10 Naga. */
     static final String[][] KARANAM = {
@@ -411,7 +435,7 @@ final class Strings {
 
     /** Parigaram items: 0 jaggery, 1 curd, 2 milk, 3 sesame oil. */
     static final String[][] PARIGARAM = {
-        {"Jaggery (vellam)", "Curd (thayir)", "Milk (paal)", "Sesame oil (thailam)"},
+        {"Jaggery", "Curd", "Milk", "Sesame oil"},
         {"வெல்லம்", "தயிர்", "பால்", "எள் எண்ணெய்"},
         {"Vellam", "Thayir", "Paal", "Ellu Ennai"},
     };
@@ -429,21 +453,21 @@ final class Strings {
     };
     /** [code index][language] */
     static final String[][] FESTIVALS = {
-        {"Tamil New Year (Chithirai 1)", "தமிழ்ப் புத்தாண்டு (சித்திரை 1)", "Tamil Puthandu (Chithirai 1)"},
-        {"Pongal (Thai 1)", "பொங்கல் (தை 1)", "Pongal (Thai 1)"},
+        {"Tamil New Year", "தமிழ்ப் புத்தாண்டு (சித்திரை 1)", "Tamil Puthandu"},
+        {"Pongal", "பொங்கல் (தை 1)", "Pongal"},
         {"Maattu Pongal", "மாட்டுப் பொங்கல்", "Maattu Pongal"},
         {"Kaanum Pongal", "காணும் பொங்கல்", "Kaanum Pongal"},
         {"Aadi Perukku", "ஆடிப் பெருக்கு", "Aadi Perukku"},
         {"Vaikunta Ekadasi", "வைகுண்ட ஏகாதசி", "Vaikunta Ekadasi"},
-        {"Karthigai Deepam (approx)", "கார்த்திகை தீபம் (தோராயமாக)", "Karthigai Deepam (approx)"},
-        {"Panguni Uthiram (approx)", "பங்குனி உத்திரம் (தோராயமாக)", "Panguni Uthiram (approx)"},
-        {"Maha Shivaratri (approx)", "மகா சிவராத்திரி (தோராயமாக)", "Maha Shivaratri (approx)"},
-        {"Vinayagar Chaturthi (approx)", "விநாயகர் சதுர்த்தி (தோராயமாக)", "Vinayagar Chaturthi (approx)"},
-        {"Krishna Jayanthi (approx)", "கிருஷ்ண ஜெயந்தி (தோராயமாக)", "Krishna Jayanthi (approx)"},
-        {"Navaratri begins (approx)", "நவராத்திரி தொடக்கம் (தோராயமாக)", "Navaratri thodakkam (approx)"},
-        {"Saraswati Pooja (approx)", "சரஸ்வதி பூஜை (தோராயமாக)", "Saraswati Poojai (approx)"},
-        {"Ayudha Pooja / Vijayadasami (approx)", "ஆயுத பூஜை / விஜயதசமி (தோராயமாக)", "Ayudha Poojai / Vijayadasami (approx)"},
-        {"Deepavali (approx)", "தீபாவளி (தோராயமாக)", "Deepavali (approx)"},
+        {"Karthigai Deepam (approx)", "கார்த்திகை தீபம் (தோராயமாக)", "Karthigai Deepam (thoraayam)"},
+        {"Panguni Uthiram (approx)", "பங்குனி உத்திரம் (தோராயமாக)", "Panguni Uthiram (thoraayam)"},
+        {"Maha Shivaratri (approx)", "மகா சிவராத்திரி (தோராயமாக)", "Maha Shivaratri (thoraayam)"},
+        {"Vinayagar Chaturthi (approx)", "விநாயகர் சதுர்த்தி (தோராயமாக)", "Vinayagar Chaturthi (thoraayam)"},
+        {"Krishna Jayanthi (approx)", "கிருஷ்ண ஜெயந்தி (தோராயமாக)", "Krishna Jayanthi (thoraayam)"},
+        {"Navaratri begins (approx)", "நவராத்திரி தொடக்கம் (தோராயமாக)", "Navaratri thodakkam (thoraayam)"},
+        {"Saraswati Pooja (approx)", "சரஸ்வதி பூஜை (தோராயமாக)", "Saraswati Poojai (thoraayam)"},
+        {"Ayudha Pooja / Vijayadasami (approx)", "ஆயுத பூஜை / விஜயதசமி (தோராயமாக)", "Ayudha Poojai / Vijayadasami (thoraayam)"},
+        {"Deepavali (approx)", "தீபாவளி (தோராயமாக)", "Deepavali (thoraayam)"},
         {"Ekadasi", "ஏகாதசி", "Ekadasi"},
         {"Pradosham", "பிரதோஷம்", "Pradosham"},
         {"🌕 Pournami (full moon)", "🌕 பௌர்ணமி", "🌕 Pournami"},
@@ -468,36 +492,39 @@ final class Strings {
 
     // ---- UI labels, indexed [language] ----
     static final String[] TITLE = {
-        "நல்ல நேரம்  •  Nalla Neram", "நல்ல நேரம்", "Nalla Neram"};
+        "Nalla Neram", "நல்ல நேரம்", "Nalla Neram"};
     static final String[] SUBTITLE = {
-        "English calendar • Tamil dates • panchangam • vasthu direction",
+        "English calendar • Tamil dates • daily almanac • vasthu direction",
         "ஆங்கில நாட்காட்டி • தமிழ் தேதி • பஞ்சாங்கம் • வாஸ்து திசை",
-        "English calendar • Tamil thedhi • panchangam • vasthu thisai"};
+        "Aangila naatkaatti • Tamil thedhi • panchangam • vasthu thisai"};
+    /** Morning / afternoon markers for clock times, by language. */
+    static final String[][] AM_PM = {
+        {"AM", "PM"}, {"மு.ப.", "பி.ப."}, {"Kaalai", "Maalai"}};
     static final String[] LANGUAGE = {"Language", "மொழி", "Mozhi"};
     static final String[] TODAY = {"Today", "இன்று", "Indru"};
     static final String[] IMPORTANT_DAYS = {
         "Important days", "முக்கிய நாட்கள்", "Mukkiya Naatkal"};
     static final String[] PANCHANGAM = {
-        "Panchangam (at Chennai sunrise)",
+        "Daily almanac (at Chennai sunrise)",
         "பஞ்சாங்கம் (சென்னை சூரிய உதயத்தில்)",
         "Panchangam (Chennai sooriya udhayathil)"};
     static final String[] THITHI_L = {"Thithi", "திதி", "Thithi"};
     static final String[] NAKSHATRA_L = {"Nakshatram", "நட்சத்திரம்", "Nakshatram"};
     static final String[] YOGAM_L = {"Yogam", "யோகம்", "Yogam"};
     static final String[] KARANAM_L = {"Karanam", "கரணம்", "Karanam"};
-    static final String[] PADAM = {"padam", "பாதம்", "paadham"};
+    static final String[] PADAM = {"quarter", "பாதம்", "paadham"};
     static final String[] SUNRISE_SUNSET = {
         "Sunrise / Sunset (Chennai)",
         "சூரிய உதயம் / அஸ்தமனம் (சென்னை)",
         "Sooriya Udhayam / Asthamanam (Chennai)"};
     static final String[] NALLA_NERAM_L = {
-        "நல்ல நேரம்  •  Nalla Neram", "நல்ல நேரம்", "Nalla Neram"};
+        "Auspicious times", "நல்ல நேரம்", "Nalla Neram"};
     static final String[] MORNING = {"Morning", "காலை", "Kaalai"};
     static final String[] EVENING = {"Evening", "மாலை", "Maalai"};
     static final String[] GOWRI_L = {
-        "Gowri nalla neram (day)", "கௌரி நல்ல நேரம் (பகல்)", "Gowri Nalla Neram (pagal)"};
+        "Gowri auspicious times (day)", "கௌரி நல்ல நேரம் (பகல்)", "Gowri Nalla Neram (pagal)"};
     static final String[] ABHIJIT = {
-        "Abhijit muhurtham", "அபிஜித் முகூர்த்தம்", "Abhijit Muhurtham"};
+        "Abhijit (midday auspicious time)", "அபிஜித் முகூர்த்தம்", "Abhijit Muhurtham"};
     static final String[] NOT_WED = {
         "(traditionally not Wed)", "(புதன்கிழமை தவிர்க்கவும்)", "(Budhan kizhamai thavirkkavum)"};
     static final String[] AVOID = {
@@ -535,7 +562,7 @@ final class Strings {
                 + "thenmerku ganamaana nilaiyaana moolaiyaagavum karudhappadugiradhu."};
     static final String[] YEAR_WORD = {"year", "வருடம்", "varudam"};
     static final String[] FOOTER = {
-        "Panchangam computed approximately for Chennai sunrise • "
+        "Daily almanac computed approximately for Chennai sunrise • "
                 + "printed calendars may differ by minutes • traditional reference only",
         "பஞ்சாங்கம் சென்னை சூரிய உதயத்திற்கு தோராயமாக கணக்கிடப்பட்டது • "
                 + "அச்சிட்ட நாட்காட்டிகளில் சில நிமிடங்கள் வேறுபடலாம் • பாரம்பரிய குறிப்பு மட்டுமே",

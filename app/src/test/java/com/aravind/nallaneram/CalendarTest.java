@@ -12,6 +12,19 @@ public class CalendarTest {
         if (!ok) failures++;
     }
 
+
+    static boolean hasTamil(String v) {
+        for (char c : v.toCharArray()) if (c >= '\u0B80' && c <= '\u0BFF') return true;
+        return false;
+    }
+
+    static boolean hasLatin(String v) {
+        for (char c : v.replace("%s", "").toCharArray()) {
+            if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) return true;
+        }
+        return false;
+    }
+
     public static void main(String[] args) {
         // Tamil date conversion known dates
         TamilCalendar.TamilDate d1 = TamilCalendar.convert(2026, 4, 14);
@@ -116,6 +129,59 @@ public class CalendarTest {
                         && Strings.thithiName(Strings.TA, 15).equals("பௌர்ணமி")
                         && Strings.thithiName(Strings.TA, 30).equals("அமாவாசை")
                         && Strings.paksha(Strings.TANGLISH, 20).equals("Theipirai"));
+
+
+        // Script purity: Tamil mode = Tamil script only (no Latin letters,
+        // %s placeholders excepted); English/Tanglish = no Tamil script.
+        // Guards against bilingual/mixed labels creeping back (1.1.1 fix).
+        boolean pure = true;
+        String[][][] allTables = {
+            Strings.GREG_MONTHS, Strings.GREG_MONTHS_SHORT, Strings.WEEKDAYS,
+            Strings.WEEKDAYS_SHORT, Strings.TAMIL_MONTHS, Strings.TAMIL_MONTHS_SHORT,
+            Strings.THITHI, Strings.NAKSHATRA, Strings.YOGAM, Strings.KARANAM,
+            Strings.GOWRI, Strings.DIRECTIONS, Strings.DIRECTIONS_SHORT,
+            Strings.PARIGARAM, Strings.PAKSHA, Strings.AM_PM};
+        String[][] labels = {Strings.TITLE, Strings.SUBTITLE, Strings.LANGUAGE,
+            Strings.TODAY, Strings.IMPORTANT_DAYS, Strings.PANCHANGAM, Strings.THITHI_L,
+            Strings.NAKSHATRA_L, Strings.YOGAM_L, Strings.KARANAM_L, Strings.PADAM,
+            Strings.SUNRISE_SUNSET, Strings.NALLA_NERAM_L, Strings.MORNING,
+            Strings.EVENING, Strings.GOWRI_L, Strings.ABHIJIT, Strings.NOT_WED,
+            Strings.AVOID, Strings.RAHU, Strings.YAMA, Strings.KULIGAI, Strings.VASTHU,
+            Strings.FAVOURABLE, Strings.SOOLAM_L, Strings.PARIGARAM_L,
+            Strings.PARIGARAM_NOTE, Strings.VASTHU_NOTE, Strings.YEAR_WORD,
+            Strings.FOOTER, Strings.AMAVASAI};
+        for (int lang = 0; lang < 3; lang++) {
+            for (String[][] table : allTables) {
+                for (String v : table[lang]) {
+                    if (lang == Strings.TA ? hasLatin(v) : hasTamil(v)) pure = false;
+                }
+            }
+            for (String[] label : labels) {
+                String v = label[lang];
+                if (lang == Strings.TA ? hasLatin(v) : hasTamil(v)) pure = false;
+            }
+            for (String[] fest : Strings.FESTIVALS) {
+                String v = fest[lang];
+                if (lang == Strings.TA ? hasLatin(v) : hasTamil(v)) pure = false;
+            }
+        }
+        for (String v : Strings.YEAR_NAMES_TA) if (hasLatin(v)) pure = false;
+        for (String v : Strings.YEAR_NAMES_TANGLISH) if (hasTamil(v)) pure = false;
+        check("Script purity: no mixed Tamil/English labels", pure);
+        check("Tanglish year + nakshatra spellings",
+                Strings.yearName(Strings.TANGLISH, d2).equals("Paraabava")
+                        && Strings.NAKSHATRA[Strings.TANGLISH][0].equals("Asuvini")
+                        && Strings.YEAR_NAMES_TANGLISH.length == 60);
+        check("Localised clock markers",
+                Panchangam.fmtTime(Strings.EN, 7 * 60 + 45).equals("7:45 AM")
+                        && Panchangam.fmtTime(Strings.TA, 16 * 60 + 30).equals("4:30 \u0baa\u0bbf.\u0baa.")
+                        && Panchangam.fmtTime(Strings.TANGLISH, 16 * 60 + 30).equals("4:30 Maalai")
+                        && Panchangam.fmtRange(Strings.TA, Panchangam.RAHU_KALAM[0])
+                                .indexOf("PM") < 0);
+        check("No bilingual title/section in English mode",
+                !hasTamil(Strings.TITLE[Strings.EN])
+                        && !hasTamil(Strings.NALLA_NERAM_L[Strings.EN])
+                        && Strings.paksha(Strings.EN, 11).equals("Waxing moon"));
 
         System.out.println(failures == 0 ? "ALL TESTS PASSED" : failures + " FAILURES");
         if (failures > 0) System.exit(1);
