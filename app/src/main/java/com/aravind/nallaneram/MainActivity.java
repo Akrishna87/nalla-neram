@@ -1,0 +1,507 @@
+package com.aravind.nallaneram;
+
+import android.app.Activity;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.GridLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+
+/**
+ * Nalla Neram — English monthly calendar with Tamil dates in every cell.
+ * Selecting a day shows the full Tamil day details (panchangam, nalla
+ * neram, rahu kalam, vasthu/soolam direction) in a panel under the grid.
+ * Plain Java, UI in code, offline, zero permissions.
+ */
+public class MainActivity extends Activity {
+
+    private boolean dark;
+    private int viewYear, viewMonth1;
+    private int selYear, selMonth1, selDay;
+    private LinearLayout root;
+    private TextView monthTitle, monthSub;
+    private GridLayout grid;
+    private LinearLayout detailBox;
+    private LinearLayout summaryBox;
+
+    // Palette
+    private int bg, card, text, sub, accent, accent2, chipBg, good, bad, gold;
+
+    private static final String[] MONTH_NAMES = {
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        dark = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (dark) {
+            bg = Color.parseColor("#1A1114"); card = Color.parseColor("#2A1E22");
+            text = Color.parseColor("#F5E8DC"); sub = Color.parseColor("#D8BFA8");
+            chipBg = Color.parseColor("#40302C");
+        } else {
+            bg = Color.parseColor("#FFF8EB"); card = Color.WHITE;
+            text = Color.parseColor("#332018"); sub = Color.parseColor("#6B4A35");
+            chipBg = Color.parseColor("#FFE8CC");
+        }
+        accent = Color.parseColor("#5C141C");   // kumkum / maroon-red
+        accent2 = Color.parseColor("#E87722");  // saffron
+        good = Color.parseColor("#2E8B57");
+        bad = Color.parseColor("#B23C32");
+        gold = Color.parseColor("#C9942C");
+
+        Calendar now = Calendar.getInstance(Astro.IST);
+        viewYear = selYear = now.get(Calendar.YEAR);
+        viewMonth1 = selMonth1 = now.get(Calendar.MONTH) + 1;
+        selDay = now.get(Calendar.DAY_OF_MONTH);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(bg);
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(14), dp(14), dp(14), dp(28));
+        scroll.addView(root);
+        setContentView(scroll);
+
+        buildHeader();
+        buildCalendarCard();
+        summaryBox = new LinearLayout(this);
+        summaryBox.setOrientation(LinearLayout.VERTICAL);
+        root.addView(summaryBox);
+        root.addView(spacer(12));
+        detailBox = new LinearLayout(this);
+        detailBox.setOrientation(LinearLayout.VERTICAL);
+        root.addView(detailBox);
+        TextView foot = tv("Panchangam computed approximately for Chennai sunrise • "
+                + "printed calendars may differ by minutes • traditional reference only", 11, sub);
+        foot.setGravity(Gravity.CENTER);
+        foot.setPadding(0, dp(16), 0, 0);
+        root.addView(foot);
+
+        renderMonth();
+        renderDetail();
+    }
+
+    // ---------- header ----------
+    private void buildHeader() {
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.VERTICAL);
+        head.setPadding(dp(18), dp(16), dp(18), dp(16));
+        GradientDrawable g = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Color.parseColor("#5C141C"), Color.parseColor("#A03C19"), accent2});
+        g.setCornerRadius(dp(20));
+        head.setBackground(g);
+
+        TextView title = tv("நல்ல நேரம்  •  Nalla Neram", 24, Color.WHITE);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        head.addView(title);
+        TextView s = tv("English calendar • Tamil dates • panchangam • vasthu direction",
+                12, Color.parseColor("#FFEBD2"));
+        head.addView(s);
+        root.addView(head);
+        root.addView(spacer(12));
+    }
+
+    // ---------- calendar ----------
+    private void buildCalendarCard() {
+        LinearLayout box = cardBox();
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setGravity(Gravity.CENTER_VERTICAL);
+
+        Button prev = navBtn("‹");
+        prev.setOnClickListener(v -> shiftMonth(-1));
+        nav.addView(prev);
+
+        LinearLayout titles = new LinearLayout(this);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        titles.setGravity(Gravity.CENTER);
+        monthTitle = tv("", 20, text);
+        monthTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        monthTitle.setGravity(Gravity.CENTER);
+        monthSub = tv("", 12, sub);
+        monthSub.setGravity(Gravity.CENTER);
+        titles.addView(monthTitle);
+        titles.addView(monthSub);
+        nav.addView(titles, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button next = navBtn("›");
+        next.setOnClickListener(v -> shiftMonth(1));
+        nav.addView(next);
+        box.addView(nav);
+
+        Button today = navBtn("Today");
+        today.setTextSize(13);
+        today.setOnClickListener(v -> {
+            Calendar now = Calendar.getInstance(Astro.IST);
+            viewYear = selYear = now.get(Calendar.YEAR);
+            viewMonth1 = selMonth1 = now.get(Calendar.MONTH) + 1;
+            selDay = now.get(Calendar.DAY_OF_MONTH);
+            renderMonth(); renderDetail();
+        });
+        LinearLayout todayRow = new LinearLayout(this);
+        todayRow.setGravity(Gravity.CENTER);
+        todayRow.addView(today);
+        box.addView(todayRow);
+
+        // Weekday header Sun..Sat
+        LinearLayout dow = new LinearLayout(this);
+        dow.setOrientation(LinearLayout.HORIZONTAL);
+        String[] dows = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+        for (int i = 0; i < 7; i++) {
+            TextView t = tv(dows[i], 12, i == 0 ? accent : sub);
+            t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setGravity(Gravity.CENTER);
+            dow.addView(t, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        dow.setPadding(0, dp(8), 0, dp(4));
+        box.addView(dow);
+
+        grid = new GridLayout(this);
+        grid.setColumnCount(7);
+        box.addView(grid);
+        root.addView(box);
+        root.addView(spacer(12));
+    }
+
+    private void shiftMonth(int delta) {
+        viewMonth1 += delta;
+        if (viewMonth1 < 1) { viewMonth1 = 12; viewYear--; }
+        if (viewMonth1 > 12) { viewMonth1 = 1; viewYear++; }
+        renderMonth();
+    }
+
+    private void renderMonth() {
+        monthTitle.setText(MONTH_NAMES[viewMonth1 - 1] + " " + viewYear);
+        // Tamil months spanned by this English month
+        TamilCalendar.TamilDate first = TamilCalendar.convert(viewYear, viewMonth1, 1);
+        Calendar cal = Calendar.getInstance(Astro.IST);
+        cal.set(viewYear, viewMonth1 - 1, 1);
+        int daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
+        TamilCalendar.TamilDate last = TamilCalendar.convert(viewYear, viewMonth1, daysInMonth);
+        String subText = first.monthTamil() + " " + first.day + " – "
+                + last.monthTamil() + " " + last.day + " • " + last.yearName() + " year";
+        monthSub.setText(subText);
+
+        grid.removeAllViews();
+        int firstDow = cal.get(Calendar.DAY_OF_WEEK) - 1; // 0=Sun
+        Calendar now = Calendar.getInstance(Astro.IST);
+        int todayY = now.get(Calendar.YEAR), todayM = now.get(Calendar.MONTH) + 1,
+                todayD = now.get(Calendar.DAY_OF_MONTH);
+
+        for (int i = 0; i < firstDow; i++) grid.addView(cell(null, 0, false, false, ""));
+        for (int d = 1; d <= daysInMonth; d++) {
+            TamilCalendar.TamilDate td = TamilCalendar.convert(viewYear, viewMonth1, d);
+            Panchangam.Day pd = Panchangam.compute(viewYear, viewMonth1, d);
+            boolean isToday = viewYear == todayY && viewMonth1 == todayM && d == todayD;
+            boolean isSel = viewYear == selYear && viewMonth1 == selMonth1 && d == selDay;
+            String marker = "";
+            if (pd.thithiIndex == 15) marker = "🌕";
+            else if (pd.thithiIndex == 30) marker = "🌑";
+            else if (!pd.festivals.isEmpty()) marker = "●";
+            final int dayF = d;
+            View c = cell(td, d, isToday, isSel, marker);
+            c.setOnClickListener(v -> {
+                selYear = viewYear; selMonth1 = viewMonth1; selDay = dayF;
+                renderMonth(); renderDetail();
+            });
+            grid.addView(c);
+        }
+        renderSummary(daysInMonth);
+    }
+
+    /** Amavasai / Pournami / Ekadasi / Pradosham dates in displayed month. */
+    private void renderSummary(int daysInMonth) {
+        if (summaryBox == null) return;
+        summaryBox.removeAllViews();
+        LinearLayout box = cardBox();
+        box.addView(sectionTitle("Important days — " + MONTH_NAMES[viewMonth1 - 1] + " " + viewYear));
+        String[] labels = {"🌑 Amavasai", "🌕 Pournami", "Ekadasi", "Pradosham",
+                "Sashti", "Sankatahara Chaturthi", "Kiruthigai"};
+        int[] thithis = {30, 15, 11, 13, 6, 19, -3};
+        for (int i = 0; i < labels.length; i++) {
+            StringBuilder dates = new StringBuilder();
+            for (int d = 1; d <= daysInMonth; d++) {
+                Panchangam.Day pd = Panchangam.compute(viewYear, viewMonth1, d);
+                boolean hit;
+                if (labels[i].equals("Ekadasi")) hit = pd.thithiIndex == 11 || pd.thithiIndex == 26;
+                else if (labels[i].equals("Pradosham")) hit = pd.thithiIndex == 13 || pd.thithiIndex == 28;
+                else if (labels[i].equals("Sashti")) hit = pd.thithiIndex == 6 || pd.thithiIndex == 21;
+                else if (thithis[i] < 0) hit = pd.nakshatraIndex == -thithis[i];
+                else hit = pd.thithiIndex == thithis[i];
+                if (hit) {
+                    if (dates.length() > 0) dates.append(", ");
+                    dates.append(d).append(" ").append(MONTH_NAMES[viewMonth1 - 1].substring(0, 3))
+                            .append(" (").append(Panchangam.WEEKDAYS[pd.weekday].substring(0, 3)).append(")");
+                }
+            }
+            box.addView(kv(labels[i], dates.length() == 0 ? "—" : dates.toString()));
+        }
+        summaryBox.addView(box);
+    }
+
+    private View cell(TamilCalendar.TamilDate td, int englishDay,
+                      boolean isToday, boolean isSel, String marker) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER);
+        c.setPadding(dp(2), dp(6), dp(2), dp(6));
+        int w = (getResources().getDisplayMetrics().widthPixels - dp(14) * 2 - dp(18) * 2) / 7;
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = w;
+        lp.height = dp(58);
+        lp.setMargins(dp(1), dp(1), dp(1), dp(1));
+        c.setLayoutParams(lp);
+        if (td == null) return c;
+
+        GradientDrawable bgd = new GradientDrawable();
+        bgd.setCornerRadius(dp(12));
+        if (isSel) bgd.setColor(accent);
+        else if (isToday) { bgd.setColor(chipBg); bgd.setStroke(dp(2), accent2); }
+        else bgd.setColor(Color.TRANSPARENT);
+        c.setBackground(bgd);
+
+        int mainColor = isSel ? Color.WHITE : text;
+        int subColor = isSel ? Color.parseColor("#FFEBD2") : sub;
+        TextView e = tv(String.valueOf(englishDay), 17, mainColor);
+        e.setTypeface(Typeface.DEFAULT_BOLD);
+        e.setGravity(Gravity.CENTER);
+        c.addView(e);
+        TextView t = tv(TamilCalendar.MONTHS_SHORT[td.monthIndex] + " " + td.day, 10, subColor);
+        t.setGravity(Gravity.CENTER);
+        c.addView(t);
+        TextView dot = tv(marker.isEmpty() ? " " : marker,
+                marker.equals("●") ? 7 : 10, isSel ? Color.WHITE : gold);
+        dot.setGravity(Gravity.CENTER);
+        c.addView(dot);
+        return c;
+    }
+
+    // ---------- selected day detail ----------
+    private void renderDetail() {
+        detailBox.removeAllViews();
+        Panchangam.Day d = Panchangam.compute(selYear, selMonth1, selDay);
+        int wd = d.weekday;
+
+        // Title card
+        LinearLayout head = cardBox();
+        TextView dateLine = tv(Panchangam.WEEKDAYS[wd] + ", " + selDay + " "
+                + MONTH_NAMES[selMonth1 - 1] + " " + selYear, 13, sub);
+        head.addView(dateLine);
+        TextView tamilLine = tv(d.tamil.monthTamil() + " " + d.tamil.day
+                + "  •  " + d.tamil.full(), 22, text);
+        tamilLine.setTypeface(Typeface.DEFAULT_BOLD);
+        head.addView(tamilLine);
+        TextView wk = tv(Panchangam.WEEKDAYS_TAMIL[wd] + " • " + d.paksha, 13, sub);
+        head.addView(wk);
+        if (!d.festivals.isEmpty()) {
+            LinearLayout chips = new LinearLayout(this);
+            chips.setOrientation(LinearLayout.HORIZONTAL);
+            chips.setPadding(0, dp(8), 0, 0);
+            for (String f : d.festivals) chips.addView(chip("★ " + f, gold));
+            head.addView(chips);
+        }
+        detailBox.addView(head);
+        detailBox.addView(spacer(10));
+
+        // Panchangam card
+        LinearLayout pan = cardBox();
+        pan.addView(sectionTitle("Panchangam (at Chennai sunrise)"));
+        pan.addView(kv("Thithi", d.thithiName + "  (" + d.paksha + ")"));
+        pan.addView(kv("Nakshatram", Panchangam.NAKSHATRA[d.nakshatraIndex - 1]
+                + "  •  padam " + d.nakshatraPada));
+        pan.addView(kv("Yogam", d.yogamName));
+        pan.addView(kv("Karanam", d.karanamName));
+        pan.addView(kv("Sunrise / Sunset (Chennai)",
+                Panchangam.fmtTime(d.sunriseMin) + " / " + Panchangam.fmtTime(d.sunsetMin)));
+        detailBox.addView(pan);
+        detailBox.addView(spacer(10));
+
+        // Nalla neram card
+        LinearLayout nn = cardBox();
+        nn.addView(sectionTitle("நல்ல நேரம்  •  Nalla Neram"));
+        int[] n = Panchangam.NALLA_NERAM[wd];
+        nn.addView(kvColor("Morning", Panchangam.fmtTime(n[0]) + " – " + Panchangam.fmtTime(n[1]), good));
+        nn.addView(kvColor("Evening", Panchangam.fmtTime(n[2]) + " – " + Panchangam.fmtTime(n[3]), good));
+        List<String> gNames = new ArrayList<>();
+        List<int[]> gowri = Panchangam.gowriGoodPeriods(d, gNames);
+        StringBuilder g = new StringBuilder();
+        for (int i = 0; i < gowri.size(); i++) {
+            if (i > 0) g.append("\n");
+            g.append(gNames.get(i)).append("  ").append(Panchangam.fmtRange(gowri.get(i)));
+        }
+        nn.addView(kv("Gowri nalla neram (day)", g.length() == 0 ? "—" : g.toString()));
+        int noon = (d.sunriseMin + d.sunsetMin) / 2;
+        nn.addView(kv("Abhijit muhurtham", Panchangam.fmtTime(noon - 24) + " – "
+                + Panchangam.fmtTime(noon + 24) + (wd == 3 ? "  (traditionally not Wed)" : "")));
+        detailBox.addView(nn);
+        detailBox.addView(spacer(10));
+
+        // Avoid card
+        LinearLayout av = cardBox();
+        av.addView(sectionTitle("Avoid for new beginnings"));
+        av.addView(kvColor("Rahu kalam", Panchangam.fmtRange(Panchangam.RAHU_KALAM[wd]), bad));
+        av.addView(kvColor("Yamagandam", Panchangam.fmtRange(Panchangam.YAMAGANDAM[wd]), bad));
+        av.addView(kvColor("Kuligai", Panchangam.fmtRange(Panchangam.KULIGAI[wd]), bad));
+        detailBox.addView(av);
+        detailBox.addView(spacer(10));
+
+        // Vasthu direction card
+        LinearLayout vas = cardBox();
+        vas.addView(sectionTitle("Vasthu direction for the day"));
+        String soolam = Panchangam.SOOLAM[wd];
+        String favourable = Panchangam.opposite(soolam);
+        vas.addView(kvColor("Favourable direction", favourable, good));
+        vas.addView(kvColor("Soolam (avoid travel)", soolam, bad));
+        vas.addView(kv("Parigaram if you must go " + soolam.toLowerCase(),
+                "Take a little " + Panchangam.PARIGARAM[wd] + " before leaving"));
+        vas.addView(compass(soolam, favourable));
+        TextView note = tv("Traditional soolam reference by weekday. "
+                + "East & north are generally kept open/light in vasthu; "
+                + "south-west is the heavy/stable corner.", 11, sub);
+        note.setPadding(0, dp(8), 0, 0);
+        vas.addView(note);
+        detailBox.addView(vas);
+    }
+
+    /** 3x3 compass: 8 directions around a centre, soolam red, favourable green. */
+    private View compass(String soolam, String favourable) {
+        String[][] dirs = {
+            {"North-West", "North", "North-East"},
+            {"West", "•", "East"},
+            {"South-West", "South", "South-East"}
+        };
+        String[][] shortNames = {
+            {"NW", "N", "NE"}, {"W", "⌂", "E"}, {"SW", "S", "SE"}
+        };
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, dp(10), 0, 0);
+        for (int r = 0; r < 3; r++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int c = 0; c < 3; c++) {
+                TextView t = tv(shortNames[r][c], 14, text);
+                t.setGravity(Gravity.CENTER);
+                t.setTypeface(Typeface.DEFAULT_BOLD);
+                t.setPadding(0, dp(12), 0, dp(12));
+                GradientDrawable g = new GradientDrawable();
+                g.setCornerRadius(dp(10));
+                if (dirs[r][c].equals(soolam)) {
+                    g.setColor(bad); t.setTextColor(Color.WHITE);
+                    t.setText(shortNames[r][c] + " ✗");
+                } else if (dirs[r][c].equals(favourable)) {
+                    g.setColor(good); t.setTextColor(Color.WHITE);
+                    t.setText(shortNames[r][c] + " ✓");
+                } else {
+                    g.setColor(chipBg);
+                }
+                t.setBackground(g);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+                row.addView(t, lp);
+            }
+            box.addView(row);
+        }
+        return box;
+    }
+
+    // ---------- helpers ----------
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private TextView tv(String s, int sizeSp, int color) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(sizeSp);
+        t.setTextColor(color);
+        return t;
+    }
+
+    private View spacer(int h) {
+        View v = new View(this);
+        v.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(h)));
+        return v;
+    }
+
+    private LinearLayout cardBox() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(14), dp(18), dp(14));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(card);
+        g.setCornerRadius(dp(20));
+        box.setBackground(g);
+        box.setElevation(dp(2));
+        return box;
+    }
+
+    private TextView sectionTitle(String s) {
+        TextView t = tv(s, 15, accent);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(0, 0, 0, dp(8));
+        return t;
+    }
+
+    private View kv(String key, String value) { return kvColor(key, value, text); }
+
+    private View kvColor(String key, String value, int valueColor) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(4), 0, dp(4));
+        TextView k = tv(key, 13, sub);
+        row.addView(k, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView v = tv(value, 14, valueColor);
+        v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setGravity(Gravity.END);
+        row.addView(v, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f));
+        return row;
+    }
+
+    private TextView chip(String s, int color) {
+        TextView t = tv(s, 11, Color.WHITE);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(dp(10), dp(4), dp(10), dp(4));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(20));
+        t.setBackground(g);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, dp(6), dp(4));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private Button navBtn(String s) {
+        Button b = new Button(this);
+        b.setText(s);
+        b.setTextSize(18);
+        b.setTextColor(accent);
+        b.setBackgroundColor(Color.TRANSPARENT);
+        b.setMinWidth(dp(44));
+        return b;
+    }
+}
