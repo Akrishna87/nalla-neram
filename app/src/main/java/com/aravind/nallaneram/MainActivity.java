@@ -353,19 +353,24 @@ public class MainActivity extends Activity {
 
         // Title card
         LinearLayout head = cardBox();
-        TextView dateLine = tv(Strings.WEEKDAYS[lang][wd] + ", " + selDay + " "
-                + Strings.GREG_MONTHS[lang][selMonth1 - 1] + " " + selYear, 13, sub);
-        head.addView(dateLine);
-        String tamilMonth = Strings.TAMIL_MONTHS[lang][d.tamil.monthIndex];
-        // One language only, whichever is selected (no bilingual line).
-        String tamilText = tamilMonth + " " + d.tamil.day + "  •  "
-                + Strings.yearName(lang, d.tamil) + " " + Strings.YEAR_WORD[lang];
-        TextView tamilLine = tv(tamilText, 22, text);
-        tamilLine.setTypeface(Typeface.DEFAULT_BOLD);
-        head.addView(tamilLine);
-        TextView wk = tv(Strings.WEEKDAYS[lang][wd] + " • "
-                + Strings.paksha(lang, d.thithiIndex), 13, sub);
-        head.addView(wk);
+        // Date info is always shown in both Tamil and English, whatever the
+        // selected language is.
+        int[] both = {Strings.TA, Strings.EN};
+        for (int L : both) {
+            head.addView(tv(Strings.WEEKDAYS[L][wd] + ", " + selDay + " "
+                    + Strings.GREG_MONTHS[L][selMonth1 - 1] + " " + selYear, 13, sub));
+        }
+        for (int L : both) {
+            String tamilText = Strings.TAMIL_MONTHS[L][d.tamil.monthIndex] + " " + d.tamil.day
+                    + "  •  " + Strings.yearName(L, d.tamil) + " " + Strings.YEAR_WORD[L];
+            TextView tamilLine = tv(tamilText, L == Strings.TA ? 22 : 16, text);
+            tamilLine.setTypeface(Typeface.DEFAULT_BOLD);
+            head.addView(tamilLine);
+        }
+        for (int L : both) {
+            head.addView(tv(Strings.WEEKDAYS[L][wd] + " • "
+                    + Strings.paksha(L, d.thithiIndex), 13, sub));
+        }
         if (!d.festivals.isEmpty()) {
             LinearLayout chips = new LinearLayout(this);
             chips.setOrientation(LinearLayout.VERTICAL);
