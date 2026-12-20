@@ -1,0 +1,89 @@
+# Nalla Neram (நல்ல நேரம்)
+
+English monthly calendar app with Tamil dates, daily panchangam,
+nalla neram and vasthu direction — for Android, fully offline.
+
+## What it shows
+
+- **Monthly calendar** (Sun–Sat English grid): big English date,
+  Tamil month + date in every cell, today highlighted, selected day
+  filled. 🌕 Pournami, 🌑 Amavasai, ● other observances marked in cells.
+- **Selected-day panel** under the calendar (no extra navigation):
+  - Tamil date: month (Tamil + English), day, 60-year cycle year name
+    (e.g. Margazhi 5, Parabhava), weekday in Tamil + English
+  - Panchangam at Chennai sunrise: thithi + paksham, nakshatram + padam,
+    yogam, karanam, sunrise/sunset
+  - **Nalla neram** morning/evening (wall-calendar table),
+    **Gowri nalla neram** good periods computed from Chennai sunrise–sunset,
+    Abhijit muhurtham
+  - Rahu kalam, Yamagandam, Kuligai
+  - **Vasthu direction for the day**: favourable direction, soolam
+    (direction to avoid travel), parigaram, and an 8-direction compass
+    (green ✓ favourable, red ✗ soolam)
+  - Festivals/observances: Pongal, Tamil New Year, Aadi Perukku,
+    Vaikunta Ekadasi, Karthigai Deepam, Panguni Uthiram, Maha Shivaratri,
+    Vinayagar Chaturthi, Krishna Jayanthi, Navaratri, Saraswati/Ayudha
+    Pooja, Deepavali, plus Amavasai, Pournami, Ekadasi, Pradosham,
+    Sashti, Sankatahara Chaturthi, Ashtami, Navami, Kiruthigai,
+    Visakam, Poosam, Thiruvonam
+- **Monthly summary**: Amavasai / Pournami / Ekadasi / Pradosham /
+  Sashti / Sankatahara Chaturthi / Kiruthigai dates for the shown month
+- Dark mode follows system. Zero permissions, no internet.
+
+## Accuracy
+
+- Tamil month starts from sidereal sankranti (Sun entering the sign);
+  if after ~sunset, month counts from next day. Validated:
+  14 Apr 2026 = Chithirai 1 Parabhava; 20 Dec 2026 = Margazhi 5.
+- Thithi/nakshatram/yogam/karanam computed astronomically
+  (Meeus approximations, Lahiri ayanamsa) at Chennai sunrise.
+  20 Dec 2026 gives Ekadasi + Ashwini, matching published Chennai
+  panchangam. Printed Vakya/Thirukanitham calendars may differ by
+  minutes or occasionally a thithi boundary — reference only.
+- Nalla neram / rahu kalam / yamagandam / kuligai / soolam use the
+  standard weekday tables printed in Tamil calendars (calendars vary
+  slightly). Gowri periods are eighths of the Chennai day.
+- Festival dates marked "(approx)" are derived from thithi/Tamil
+  month rules; confirm with a printed calendar for exact observance.
+
+## Build
+
+Requires JDK 17 + Android SDK (platform 34, build-tools 34.0.0).
+No Gradle, no dependencies — plain Java, UI in code.
+
+```bash
+bash build.sh          # -> build/nalla-neram-debug.apk
+```
+
+Unit tests (pure logic):
+
+```bash
+mkdir -p /tmp/nn-test
+javac -encoding UTF-8 -d /tmp/nn-test \
+  app/src/main/java/com/aravind/nallaneram/Astro.java \
+  app/src/main/java/com/aravind/nallaneram/TamilCalendar.java \
+  app/src/main/java/com/aravind/nallaneram/Panchangam.java \
+  app/src/test/java/com/aravind/nallaneram/CalendarTest.java
+java -cp /tmp/nn-test com.aravind.nallaneram.CalendarTest
+```
+
+## Signing
+
+Persistent debug key in `signing/` (base64 committed) so local and CI
+builds share one signature and updates install over previous versions.
+This is an intentionally public **debug** key — never use for Play Store.
+
+## Install
+
+Copy APK to Android phone (Android 8.0+), open from Files, allow
+"install unknown apps", choose "Install anyway" if Play Protect warns.
+Debug-signed, not a Play Store release.
+
+## Structure
+
+- `Astro.java` — Sun/Moon longitude, ayanamsa, Chennai sunrise/sunset
+- `TamilCalendar.java` — Tamil solar calendar conversion, year names
+- `Panchangam.java` — thithi/nakshatram/yogam/karanam, weekday tables,
+  gowri, soolam/vasthu, festivals
+- `MainActivity.java` — calendar grid + selected-day detail UI
+- `docs/` — data sources, roadmap
