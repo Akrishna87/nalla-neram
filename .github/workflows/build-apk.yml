@@ -1,0 +1,40 @@
+name: Nalla Neram APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Unit tests (calendar/panchangam logic)
+        run: |
+          mkdir -p /tmp/nn-test
+          javac -encoding UTF-8 -d /tmp/nn-test \
+            app/src/main/java/com/aravind/nallaneram/Astro.java \
+            app/src/main/java/com/aravind/nallaneram/TamilCalendar.java \
+            app/src/main/java/com/aravind/nallaneram/Panchangam.java \
+            app/src/test/java/com/aravind/nallaneram/CalendarTest.java
+          java -cp /tmp/nn-test com.aravind.nallaneram.CalendarTest
+
+      - name: Build debug APK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-34" "build-tools;34.0.0" >/dev/null || true
+          bash build.sh
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NallaNeram-apk
+          path: build/nalla-neram-debug.apk
