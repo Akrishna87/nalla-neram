@@ -375,79 +375,94 @@ public class MainActivity extends Activity {
             LinearLayout chips = new LinearLayout(this);
             chips.setOrientation(LinearLayout.VERTICAL);
             chips.setPadding(0, dp(8), 0, 0);
-            for (String f : d.festivals) chips.addView(chip("★ " + Strings.festival(lang, f), gold));
+            for (String f : d.festivals) {
+                chips.addView(chip("★ " + bi(" / ", L -> Strings.festival(L, f)), gold));
+            }
             head.addView(chips);
         }
         detailBox.addView(head);
         detailBox.addView(spacer(10));
 
+        // Everything below is shown in Tamil and English together. Clock
+        // times use the English format (digits + AM/PM) so rows stay short.
+        final int EN = Strings.EN;
+
         // Panchangam card
         LinearLayout pan = cardBox();
-        pan.addView(sectionTitle(Strings.PANCHANGAM[lang]));
-        pan.addView(kv(Strings.THITHI_L[lang],
-                Strings.thithiName(lang, d.thithiIndex)
-                        + "  (" + Strings.paksha(lang, d.thithiIndex) + ")"));
-        pan.addView(kv(Strings.NAKSHATRA_L[lang],
-                Strings.NAKSHATRA[lang][d.nakshatraIndex - 1]
-                        + "  •  " + Strings.PADAM[lang] + " " + d.nakshatraPada));
-        pan.addView(kv(Strings.YOGAM_L[lang], Strings.YOGAM[lang][d.yogamIndex]));
-        pan.addView(kv(Strings.KARANAM_L[lang], Strings.KARANAM[lang][d.karanamIndex]));
-        pan.addView(kv(Strings.SUNRISE_SUNSET[lang],
-                Panchangam.fmtTime(lang, d.sunriseMin) + " / " + Panchangam.fmtTime(lang, d.sunsetMin)));
+        pan.addView(sectionTitle(bi(" / ", L -> Strings.PANCHANGAM[L])));
+        pan.addView(kv(bi("\n", L -> Strings.THITHI_L[L]),
+                bi("\n", L -> Strings.thithiName(L, d.thithiIndex)
+                        + "  (" + Strings.paksha(L, d.thithiIndex) + ")")));
+        pan.addView(kv(bi("\n", L -> Strings.NAKSHATRA_L[L]),
+                bi("\n", L -> Strings.NAKSHATRA[L][d.nakshatraIndex - 1]
+                        + "  •  " + Strings.PADAM[L] + " " + d.nakshatraPada)));
+        pan.addView(kv(bi("\n", L -> Strings.YOGAM_L[L]),
+                bi("\n", L -> Strings.YOGAM[L][d.yogamIndex])));
+        pan.addView(kv(bi("\n", L -> Strings.KARANAM_L[L]),
+                bi("\n", L -> Strings.KARANAM[L][d.karanamIndex])));
+        pan.addView(kv(bi("\n", L -> Strings.SUNRISE_SUNSET[L]),
+                Panchangam.fmtTime(EN, d.sunriseMin) + " / " + Panchangam.fmtTime(EN, d.sunsetMin)));
         detailBox.addView(pan);
         detailBox.addView(spacer(10));
 
         // Nalla neram card
         LinearLayout nn = cardBox();
-        nn.addView(sectionTitle(Strings.NALLA_NERAM_L[lang]));
+        nn.addView(sectionTitle(bi(" / ", L -> Strings.NALLA_NERAM_L[L])));
         int[] n = Panchangam.NALLA_NERAM[wd];
-        nn.addView(kvColor(Strings.MORNING[lang],
-                Panchangam.fmtTime(lang, n[0]) + " – " + Panchangam.fmtTime(lang, n[1]), good));
-        nn.addView(kvColor(Strings.EVENING[lang],
-                Panchangam.fmtTime(lang, n[2]) + " – " + Panchangam.fmtTime(lang, n[3]), good));
+        nn.addView(kvColor(bi("\n", L -> Strings.MORNING[L]),
+                Panchangam.fmtTime(EN, n[0]) + " – " + Panchangam.fmtTime(EN, n[1]), good));
+        nn.addView(kvColor(bi("\n", L -> Strings.EVENING[L]),
+                Panchangam.fmtTime(EN, n[2]) + " – " + Panchangam.fmtTime(EN, n[3]), good));
         List<String> gNames = new ArrayList<>();
         List<int[]> gowri = Panchangam.gowriGoodPeriods(d, gNames);
         StringBuilder g = new StringBuilder();
         for (int i = 0; i < gowri.size(); i++) {
             if (i > 0) g.append("\n");
-            g.append(Strings.gowriName(lang, gNames.get(i)))
-                    .append("  ").append(Panchangam.fmtRange(lang, gowri.get(i)));
+            final String gn = gNames.get(i);
+            g.append(bi(" / ", L -> Strings.gowriName(L, gn)))
+                    .append("  ").append(Panchangam.fmtRange(EN, gowri.get(i)));
         }
-        nn.addView(kv(Strings.GOWRI_L[lang], g.length() == 0 ? "—" : g.toString()));
+        nn.addView(kv(bi("\n", L -> Strings.GOWRI_L[L]), g.length() == 0 ? "—" : g.toString()));
         int noon = (d.sunriseMin + d.sunsetMin) / 2;
-        nn.addView(kv(Strings.ABHIJIT[lang], Panchangam.fmtTime(lang, noon - 24) + " – "
-                + Panchangam.fmtTime(lang, noon + 24)
-                + (wd == 3 ? "  " + Strings.NOT_WED[lang] : "")));
+        nn.addView(kv(bi("\n", L -> Strings.ABHIJIT[L]), Panchangam.fmtTime(EN, noon - 24) + " – "
+                + Panchangam.fmtTime(EN, noon + 24)
+                + (wd == 3 ? "\n" + bi(" / ", L -> Strings.NOT_WED[L]) : "")));
         detailBox.addView(nn);
         detailBox.addView(spacer(10));
 
         // Avoid card
         LinearLayout av = cardBox();
-        av.addView(sectionTitle(Strings.AVOID[lang]));
-        av.addView(kvColor(Strings.RAHU[lang], Panchangam.fmtRange(lang, Panchangam.RAHU_KALAM[wd]), bad));
-        av.addView(kvColor(Strings.YAMA[lang], Panchangam.fmtRange(lang, Panchangam.YAMAGANDAM[wd]), bad));
-        av.addView(kvColor(Strings.KULIGAI[lang], Panchangam.fmtRange(lang, Panchangam.KULIGAI[wd]), bad));
+        av.addView(sectionTitle(bi(" / ", L -> Strings.AVOID[L])));
+        av.addView(kvColor(bi("\n", L -> Strings.RAHU[L]), Panchangam.fmtRange(EN, Panchangam.RAHU_KALAM[wd]), bad));
+        av.addView(kvColor(bi("\n", L -> Strings.YAMA[L]), Panchangam.fmtRange(EN, Panchangam.YAMAGANDAM[wd]), bad));
+        av.addView(kvColor(bi("\n", L -> Strings.KULIGAI[L]), Panchangam.fmtRange(EN, Panchangam.KULIGAI[wd]), bad));
         detailBox.addView(av);
         detailBox.addView(spacer(10));
 
         // Vasthu direction card
         LinearLayout vas = cardBox();
-        vas.addView(sectionTitle(Strings.VASTHU[lang]));
-        String soolam = Panchangam.SOOLAM[wd];
-        String favourable = Panchangam.opposite(soolam);
-        vas.addView(kvColor(Strings.FAVOURABLE[lang],
-                Strings.direction(lang, favourable), good));
-        vas.addView(kvColor(Strings.SOOLAM_L[lang],
-                Strings.direction(lang, soolam), bad));
-        vas.addView(kv(String.format(Strings.PARIGARAM_L[lang],
-                        Strings.direction(lang, soolam)),
-                String.format(Strings.PARIGARAM_NOTE[lang],
-                        Strings.PARIGARAM[lang][Strings.PARIGARAM_BY_WEEKDAY[wd]])));
+        vas.addView(sectionTitle(bi(" / ", L -> Strings.VASTHU[L])));
+        final String soolam = Panchangam.SOOLAM[wd];
+        final String favourable = Panchangam.opposite(soolam);
+        vas.addView(kvColor(bi("\n", L -> Strings.FAVOURABLE[L]),
+                bi("\n", L -> Strings.direction(L, favourable)), good));
+        vas.addView(kvColor(bi("\n", L -> Strings.SOOLAM_L[L]),
+                bi("\n", L -> Strings.direction(L, soolam)), bad));
+        vas.addView(kv(bi("\n", L -> String.format(Strings.PARIGARAM_L[L],
+                        Strings.direction(L, soolam))),
+                bi("\n", L -> String.format(Strings.PARIGARAM_NOTE[L],
+                        Strings.PARIGARAM[L][Strings.PARIGARAM_BY_WEEKDAY[wd]]))));
         vas.addView(compass(soolam, favourable));
-        TextView note = tv(Strings.VASTHU_NOTE[lang], 11, sub);
+        TextView note = tv(bi("\n", L -> Strings.VASTHU_NOTE[L]), 11, sub);
         note.setPadding(0, dp(8), 0, 0);
         vas.addView(note);
         detailBox.addView(vas);
+    }
+
+    /** Tamil then English text (identical text is shown once). */
+    private String bi(String sep, java.util.function.IntFunction<String> f) {
+        String ta = f.apply(Strings.TA), en = f.apply(Strings.EN);
+        return ta.equals(en) ? ta : ta + sep + en;
     }
 
     /** 3x3 compass: 8 directions around a centre, soolam red, favourable green. */
@@ -464,7 +479,8 @@ public class MainActivity extends Activity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             for (int c = 0; c < 3; c++) {
                 int idx = dirs[r][c];
-                String label = idx < 0 ? "⌂" : Strings.DIRECTIONS_SHORT[lang][idx];
+                final int di = idx;
+                String label = idx < 0 ? "⌂" : bi("\n", L -> Strings.DIRECTIONS_SHORT[L][di]);
                 TextView t = tv(label, 14, text);
                 t.setGravity(Gravity.CENTER);
                 t.setTypeface(Typeface.DEFAULT_BOLD);
@@ -473,10 +489,10 @@ public class MainActivity extends Activity {
                 g.setCornerRadius(dp(10));
                 if (idx == soolamIdx) {
                     g.setColor(bad); t.setTextColor(Color.WHITE);
-                    t.setText(label + " ✗");
+                    t.setText(label + "  ✗");
                 } else if (idx == favIdx) {
                     g.setColor(good); t.setTextColor(Color.WHITE);
-                    t.setText(label + " ✓");
+                    t.setText(label + "  ✓");
                 } else {
                     g.setColor(chipBg);
                 }
