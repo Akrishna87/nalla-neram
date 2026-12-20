@@ -31,7 +31,7 @@ public class CalendarTest {
         check("20 Dec 2026 thithi Ekadasi", p.thithiIndex == 11);
         check("20 Dec 2026 nakshatram Ashwini", p.nakshatraIndex == 1);
         check("20 Dec 2026 Vaikunta Ekadasi festival",
-                p.festivals.toString().contains("Vaikunta Ekadasi"));
+                p.festivals.contains("VAIKUNTA_EKADASI"));
         check("Chennai sunrise ~6:25 Dec", Math.abs(p.sunriseMin - (6 * 60 + 25)) <= 6);
 
         // Weekday tables
@@ -61,6 +61,61 @@ public class CalendarTest {
             prev = cur;
         }
         check("December Tamil dates continuous", cont);
+
+        // Language tables completeness (English / Tamil / Tanglish)
+        check("3 languages, codes round-trip",
+                Strings.fromCode(Strings.code(Strings.EN)) == Strings.EN
+                        && Strings.fromCode(Strings.code(Strings.TA)) == Strings.TA
+                        && Strings.fromCode(Strings.code(Strings.TANGLISH)) == Strings.TANGLISH
+                        && Strings.fromCode(null) == Strings.EN
+                        && Strings.fromCode("xx") == Strings.EN);
+        boolean complete = true;
+        for (int lang = 0; lang < 3; lang++) {
+            complete &= Strings.GREG_MONTHS[lang].length == 12
+                    && Strings.GREG_MONTHS_SHORT[lang].length == 12
+                    && Strings.WEEKDAYS[lang].length == 7
+                    && Strings.WEEKDAYS_SHORT[lang].length == 7
+                    && Strings.TAMIL_MONTHS[lang].length == 12
+                    && Strings.TAMIL_MONTHS_SHORT[lang].length == 12
+                    && Strings.THITHI[lang].length == 15
+                    && Strings.NAKSHATRA[lang].length == 27
+                    && Strings.YOGAM[lang].length == 27
+                    && Strings.KARANAM[lang].length == 11
+                    && Strings.GOWRI[lang].length == 8
+                    && Strings.DIRECTIONS[lang].length == 8
+                    && Strings.DIRECTIONS_SHORT[lang].length == 8
+                    && Strings.PARIGARAM[lang].length == 4
+                    && Strings.PAKSHA[lang].length == 2;
+            String[][] tables = {Strings.GREG_MONTHS[lang], Strings.WEEKDAYS[lang],
+                    Strings.TAMIL_MONTHS[lang], Strings.THITHI[lang],
+                    Strings.NAKSHATRA[lang], Strings.YOGAM[lang], Strings.KARANAM[lang],
+                    Strings.DIRECTIONS[lang]};
+            for (String[] table : tables) {
+                for (String v : table) if (v == null || v.isEmpty()) complete = false;
+            }
+            for (String code : Strings.FESTIVAL_CODES) {
+                String name = Strings.festival(lang, code);
+                if (name == null || name.isEmpty() || name.equals(code)) complete = false;
+            }
+        }
+        complete &= Strings.YEAR_NAMES_TA.length == 60
+                && Strings.FESTIVALS.length == Strings.FESTIVAL_CODES.length
+                && Strings.PARIGARAM_BY_WEEKDAY.length == 7;
+        for (String v : Strings.YEAR_NAMES_TA) if (v == null || v.isEmpty()) complete = false;
+        check("Language tables complete in 3 languages", complete);
+        check("Tamil Margazhi + Parabhava",
+                Strings.TAMIL_MONTHS[Strings.TA][8].equals("மார்கழி")
+                        && Strings.yearName(Strings.TA, d2).equals("பராபவ"));
+        check("Tanglish Amavasai/Rahu/Vadakku",
+                Strings.thithiName(Strings.TANGLISH, 30).equals("Amavasai")
+                        && Strings.RAHU[Strings.TANGLISH].equals("Rahu Kalam")
+                        && Strings.direction(Strings.TANGLISH, "North").equals("Vadakku")
+                        && Strings.direction(Strings.TA, "East").equals("கிழக்கு"));
+        check("Thithi names all languages",
+                Strings.thithiName(Strings.EN, 11).equals("Ekadasi")
+                        && Strings.thithiName(Strings.TA, 15).equals("பௌர்ணமி")
+                        && Strings.thithiName(Strings.TA, 30).equals("அமாவாசை")
+                        && Strings.paksha(Strings.TANGLISH, 20).equals("Theipirai"));
 
         System.out.println(failures == 0 ? "ALL TESTS PASSED" : failures + " FAILURES");
         if (failures > 0) System.exit(1);
