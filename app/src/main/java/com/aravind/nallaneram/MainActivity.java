@@ -1,6 +1,7 @@
 package com.aravind.nallaneram;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -28,6 +29,8 @@ import java.util.List;
 public class MainActivity extends Activity {
 
     private boolean dark;
+    private int lang = Strings.EN;
+    private ScrollView scroll;
     private int viewYear, viewMonth1;
     private int selYear, selMonth1, selDay;
     private LinearLayout root;
@@ -39,10 +42,6 @@ public class MainActivity extends Activity {
     // Palette
     private int bg, card, text, sub, accent, accent2, chipBg, good, bad, gold;
 
-    private static final String[] MONTH_NAMES = {
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
-    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,16 +67,24 @@ public class MainActivity extends Activity {
         viewYear = selYear = now.get(Calendar.YEAR);
         viewMonth1 = selMonth1 = now.get(Calendar.MONTH) + 1;
         selDay = now.get(Calendar.DAY_OF_MONTH);
+        lang = Strings.fromCode(getSharedPreferences("nalla_neram", MODE_PRIVATE)
+                .getString("lang", "en"));
 
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
         scroll.setBackgroundColor(bg);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(14), dp(14), dp(14), dp(28));
         scroll.addView(root);
         setContentView(scroll);
+        buildUi();
+    }
 
+    /** (Re)builds every view in the current language, keeping selection. */
+    private void buildUi() {
+        root.removeAllViews();
         buildHeader();
+        buildLanguageRow();
         buildCalendarCard();
         summaryBox = new LinearLayout(this);
         summaryBox.setOrientation(LinearLayout.VERTICAL);
@@ -86,14 +93,56 @@ public class MainActivity extends Activity {
         detailBox = new LinearLayout(this);
         detailBox.setOrientation(LinearLayout.VERTICAL);
         root.addView(detailBox);
-        TextView foot = tv("Panchangam computed approximately for Chennai sunrise • "
-                + "printed calendars may differ by minutes • traditional reference only", 11, sub);
+        TextView foot = tv(Strings.FOOTER[lang], 11, sub);
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(0, dp(16), 0, 0);
         root.addView(foot);
-
         renderMonth();
         renderDetail();
+    }
+
+    private void setLanguage(int newLang) {
+        if (newLang == lang) return;
+        lang = newLang;
+        SharedPreferences.Editor e =
+                getSharedPreferences("nalla_neram", MODE_PRIVATE).edit();
+        e.putString("lang", Strings.code(lang));
+        e.apply();
+        int y = scroll.getScrollY();
+        buildUi();
+        scroll.post(() -> scroll.scrollTo(0, y));
+    }
+
+    /** மொழி selector: தமிழ் | Tanglish | English. */
+    private void buildLanguageRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView label = tv(Strings.LANGUAGE[lang], 13, sub);
+        label.setTypeface(Typeface.DEFAULT_BOLD);
+        label.setPadding(0, 0, dp(10), 0);
+        row.addView(label);
+        String[] names = {"தமிழ்", "Tanglish", "English"};
+        int[] langs = {Strings.TA, Strings.TANGLISH, Strings.EN};
+        for (int i = 0; i < 3; i++) {
+            final int target = langs[i];
+            TextView b = tv(names[i], 13, target == lang ? Color.WHITE : text);
+            b.setTypeface(Typeface.DEFAULT_BOLD);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(dp(14), dp(7), dp(14), dp(7));
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(dp(20));
+            g.setColor(target == lang ? accent : chipBg);
+            b.setBackground(g);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, dp(8), 0);
+            b.setLayoutParams(lp);
+            b.setOnClickListener(v -> setLanguage(target));
+            row.addView(b);
+        }
+        root.addView(row);
+        root.addView(spacer(12));
     }
 
     // ---------- header ----------
@@ -107,11 +156,10 @@ public class MainActivity extends Activity {
         g.setCornerRadius(dp(20));
         head.setBackground(g);
 
-        TextView title = tv("நல்ல நேரம்  •  Nalla Neram", 24, Color.WHITE);
+        TextView title = tv(Strings.TITLE[lang], 24, Color.WHITE);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         head.addView(title);
-        TextView s = tv("English calendar • Tamil dates • panchangam • vasthu direction",
-                12, Color.parseColor("#FFEBD2"));
+        TextView s = tv(Strings.SUBTITLE[lang], 12, Color.parseColor("#FFEBD2"));
         head.addView(s);
         root.addView(head);
         root.addView(spacer(12));
@@ -146,7 +194,7 @@ public class MainActivity extends Activity {
         nav.addView(next);
         box.addView(nav);
 
-        Button today = navBtn("Today");
+        Button today = navBtn(Strings.TODAY[lang]);
         today.setTextSize(13);
         today.setOnClickListener(v -> {
             Calendar now = Calendar.getInstance(Astro.IST);
@@ -163,9 +211,8 @@ public class MainActivity extends Activity {
         // Weekday header Sun..Sat
         LinearLayout dow = new LinearLayout(this);
         dow.setOrientation(LinearLayout.HORIZONTAL);
-        String[] dows = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
         for (int i = 0; i < 7; i++) {
-            TextView t = tv(dows[i], 12, i == 0 ? accent : sub);
+            TextView t = tv(Strings.WEEKDAYS_SHORT[lang][i], 12, i == 0 ? accent : sub);
             t.setTypeface(Typeface.DEFAULT_BOLD);
             t.setGravity(Gravity.CENTER);
             dow.addView(t, new LinearLayout.LayoutParams(0,
@@ -189,15 +236,16 @@ public class MainActivity extends Activity {
     }
 
     private void renderMonth() {
-        monthTitle.setText(MONTH_NAMES[viewMonth1 - 1] + " " + viewYear);
+        monthTitle.setText(Strings.GREG_MONTHS[lang][viewMonth1 - 1] + " " + viewYear);
         // Tamil months spanned by this English month
         TamilCalendar.TamilDate first = TamilCalendar.convert(viewYear, viewMonth1, 1);
         Calendar cal = Calendar.getInstance(Astro.IST);
         cal.set(viewYear, viewMonth1 - 1, 1);
         int daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
         TamilCalendar.TamilDate last = TamilCalendar.convert(viewYear, viewMonth1, daysInMonth);
-        String subText = first.monthTamil() + " " + first.day + " – "
-                + last.monthTamil() + " " + last.day + " • " + last.yearName() + " year";
+        String subText = Strings.TAMIL_MONTHS[lang][first.monthIndex] + " " + first.day + " – "
+                + Strings.TAMIL_MONTHS[lang][last.monthIndex] + " " + last.day
+                + " • " + Strings.yearName(lang, last) + " " + Strings.YEAR_WORD[lang];
         monthSub.setText(subText);
 
         grid.removeAllViews();
@@ -232,27 +280,30 @@ public class MainActivity extends Activity {
         if (summaryBox == null) return;
         summaryBox.removeAllViews();
         LinearLayout box = cardBox();
-        box.addView(sectionTitle("Important days — " + MONTH_NAMES[viewMonth1 - 1] + " " + viewYear));
-        String[] labels = {"🌑 Amavasai", "🌕 Pournami", "Ekadasi", "Pradosham",
-                "Sashti", "Sankatahara Chaturthi", "Kiruthigai"};
+        box.addView(sectionTitle(Strings.IMPORTANT_DAYS[lang] + " — "
+                + Strings.GREG_MONTHS[lang][viewMonth1 - 1] + " " + viewYear));
+        String[] codes = {"AMAVASAI", "POURNAMI", "EKADASI", "PRADOSHAM",
+                "SASHTI", "SANKATAHARA_CHATURTHI", "KIRUTHIGAI"};
         int[] thithis = {30, 15, 11, 13, 6, 19, -3};
-        for (int i = 0; i < labels.length; i++) {
+        for (int i = 0; i < codes.length; i++) {
             StringBuilder dates = new StringBuilder();
             for (int d = 1; d <= daysInMonth; d++) {
                 Panchangam.Day pd = Panchangam.compute(viewYear, viewMonth1, d);
                 boolean hit;
-                if (labels[i].equals("Ekadasi")) hit = pd.thithiIndex == 11 || pd.thithiIndex == 26;
-                else if (labels[i].equals("Pradosham")) hit = pd.thithiIndex == 13 || pd.thithiIndex == 28;
-                else if (labels[i].equals("Sashti")) hit = pd.thithiIndex == 6 || pd.thithiIndex == 21;
+                if (codes[i].equals("EKADASI")) hit = pd.thithiIndex == 11 || pd.thithiIndex == 26;
+                else if (codes[i].equals("PRADOSHAM")) hit = pd.thithiIndex == 13 || pd.thithiIndex == 28;
+                else if (codes[i].equals("SASHTI")) hit = pd.thithiIndex == 6 || pd.thithiIndex == 21;
                 else if (thithis[i] < 0) hit = pd.nakshatraIndex == -thithis[i];
                 else hit = pd.thithiIndex == thithis[i];
                 if (hit) {
                     if (dates.length() > 0) dates.append(", ");
-                    dates.append(d).append(" ").append(MONTH_NAMES[viewMonth1 - 1].substring(0, 3))
-                            .append(" (").append(Panchangam.WEEKDAYS[pd.weekday].substring(0, 3)).append(")");
+                    dates.append(d).append(" ")
+                            .append(Strings.GREG_MONTHS_SHORT[lang][viewMonth1 - 1])
+                            .append(" (").append(Strings.WEEKDAYS_SHORT[lang][pd.weekday]).append(")");
                 }
             }
-            box.addView(kv(labels[i], dates.length() == 0 ? "—" : dates.toString()));
+            box.addView(kv(Strings.festival(lang, codes[i]),
+                    dates.length() == 0 ? "—" : dates.toString()));
         }
         summaryBox.addView(box);
     }
@@ -284,7 +335,7 @@ public class MainActivity extends Activity {
         e.setTypeface(Typeface.DEFAULT_BOLD);
         e.setGravity(Gravity.CENTER);
         c.addView(e);
-        TextView t = tv(TamilCalendar.MONTHS_SHORT[td.monthIndex] + " " + td.day, 10, subColor);
+        TextView t = tv(Strings.TAMIL_MONTHS_SHORT[lang][td.monthIndex] + " " + td.day, 10, subColor);
         t.setGravity(Gravity.CENTER);
         c.addView(t);
         TextView dot = tv(marker.isEmpty() ? " " : marker,
@@ -302,20 +353,25 @@ public class MainActivity extends Activity {
 
         // Title card
         LinearLayout head = cardBox();
-        TextView dateLine = tv(Panchangam.WEEKDAYS[wd] + ", " + selDay + " "
-                + MONTH_NAMES[selMonth1 - 1] + " " + selYear, 13, sub);
+        TextView dateLine = tv(Strings.WEEKDAYS[lang][wd] + ", " + selDay + " "
+                + Strings.GREG_MONTHS[lang][selMonth1 - 1] + " " + selYear, 13, sub);
         head.addView(dateLine);
-        TextView tamilLine = tv(d.tamil.monthTamil() + " " + d.tamil.day
-                + "  •  " + d.tamil.full(), 22, text);
+        String tamilMonth = Strings.TAMIL_MONTHS[lang][d.tamil.monthIndex];
+        String tamilText = lang == Strings.EN
+                ? d.tamil.monthTamil() + " " + d.tamil.day + "  •  " + d.tamil.full()
+                : tamilMonth + " " + d.tamil.day + "  •  "
+                        + Strings.yearName(lang, d.tamil) + " " + Strings.YEAR_WORD[lang];
+        TextView tamilLine = tv(tamilText, 22, text);
         tamilLine.setTypeface(Typeface.DEFAULT_BOLD);
         head.addView(tamilLine);
-        TextView wk = tv(Panchangam.WEEKDAYS_TAMIL[wd] + " • " + d.paksha, 13, sub);
+        TextView wk = tv(Strings.WEEKDAYS[lang][wd] + " • "
+                + Strings.paksha(lang, d.thithiIndex), 13, sub);
         head.addView(wk);
         if (!d.festivals.isEmpty()) {
             LinearLayout chips = new LinearLayout(this);
-            chips.setOrientation(LinearLayout.HORIZONTAL);
+            chips.setOrientation(LinearLayout.VERTICAL);
             chips.setPadding(0, dp(8), 0, 0);
-            for (String f : d.festivals) chips.addView(chip("★ " + f, gold));
+            for (String f : d.festivals) chips.addView(chip("★ " + Strings.festival(lang, f), gold));
             head.addView(chips);
         }
         detailBox.addView(head);
@@ -323,59 +379,68 @@ public class MainActivity extends Activity {
 
         // Panchangam card
         LinearLayout pan = cardBox();
-        pan.addView(sectionTitle("Panchangam (at Chennai sunrise)"));
-        pan.addView(kv("Thithi", d.thithiName + "  (" + d.paksha + ")"));
-        pan.addView(kv("Nakshatram", Panchangam.NAKSHATRA[d.nakshatraIndex - 1]
-                + "  •  padam " + d.nakshatraPada));
-        pan.addView(kv("Yogam", d.yogamName));
-        pan.addView(kv("Karanam", d.karanamName));
-        pan.addView(kv("Sunrise / Sunset (Chennai)",
+        pan.addView(sectionTitle(Strings.PANCHANGAM[lang]));
+        pan.addView(kv(Strings.THITHI_L[lang],
+                Strings.thithiName(lang, d.thithiIndex)
+                        + "  (" + Strings.paksha(lang, d.thithiIndex) + ")"));
+        pan.addView(kv(Strings.NAKSHATRA_L[lang],
+                Strings.NAKSHATRA[lang][d.nakshatraIndex - 1]
+                        + "  •  " + Strings.PADAM[lang] + " " + d.nakshatraPada));
+        pan.addView(kv(Strings.YOGAM_L[lang], Strings.YOGAM[lang][d.yogamIndex]));
+        pan.addView(kv(Strings.KARANAM_L[lang], Strings.KARANAM[lang][d.karanamIndex]));
+        pan.addView(kv(Strings.SUNRISE_SUNSET[lang],
                 Panchangam.fmtTime(d.sunriseMin) + " / " + Panchangam.fmtTime(d.sunsetMin)));
         detailBox.addView(pan);
         detailBox.addView(spacer(10));
 
         // Nalla neram card
         LinearLayout nn = cardBox();
-        nn.addView(sectionTitle("நல்ல நேரம்  •  Nalla Neram"));
+        nn.addView(sectionTitle(Strings.NALLA_NERAM_L[lang]));
         int[] n = Panchangam.NALLA_NERAM[wd];
-        nn.addView(kvColor("Morning", Panchangam.fmtTime(n[0]) + " – " + Panchangam.fmtTime(n[1]), good));
-        nn.addView(kvColor("Evening", Panchangam.fmtTime(n[2]) + " – " + Panchangam.fmtTime(n[3]), good));
+        nn.addView(kvColor(Strings.MORNING[lang],
+                Panchangam.fmtTime(n[0]) + " – " + Panchangam.fmtTime(n[1]), good));
+        nn.addView(kvColor(Strings.EVENING[lang],
+                Panchangam.fmtTime(n[2]) + " – " + Panchangam.fmtTime(n[3]), good));
         List<String> gNames = new ArrayList<>();
         List<int[]> gowri = Panchangam.gowriGoodPeriods(d, gNames);
         StringBuilder g = new StringBuilder();
         for (int i = 0; i < gowri.size(); i++) {
             if (i > 0) g.append("\n");
-            g.append(gNames.get(i)).append("  ").append(Panchangam.fmtRange(gowri.get(i)));
+            g.append(Strings.gowriName(lang, gNames.get(i)))
+                    .append("  ").append(Panchangam.fmtRange(gowri.get(i)));
         }
-        nn.addView(kv("Gowri nalla neram (day)", g.length() == 0 ? "—" : g.toString()));
+        nn.addView(kv(Strings.GOWRI_L[lang], g.length() == 0 ? "—" : g.toString()));
         int noon = (d.sunriseMin + d.sunsetMin) / 2;
-        nn.addView(kv("Abhijit muhurtham", Panchangam.fmtTime(noon - 24) + " – "
-                + Panchangam.fmtTime(noon + 24) + (wd == 3 ? "  (traditionally not Wed)" : "")));
+        nn.addView(kv(Strings.ABHIJIT[lang], Panchangam.fmtTime(noon - 24) + " – "
+                + Panchangam.fmtTime(noon + 24)
+                + (wd == 3 ? "  " + Strings.NOT_WED[lang] : "")));
         detailBox.addView(nn);
         detailBox.addView(spacer(10));
 
         // Avoid card
         LinearLayout av = cardBox();
-        av.addView(sectionTitle("Avoid for new beginnings"));
-        av.addView(kvColor("Rahu kalam", Panchangam.fmtRange(Panchangam.RAHU_KALAM[wd]), bad));
-        av.addView(kvColor("Yamagandam", Panchangam.fmtRange(Panchangam.YAMAGANDAM[wd]), bad));
-        av.addView(kvColor("Kuligai", Panchangam.fmtRange(Panchangam.KULIGAI[wd]), bad));
+        av.addView(sectionTitle(Strings.AVOID[lang]));
+        av.addView(kvColor(Strings.RAHU[lang], Panchangam.fmtRange(Panchangam.RAHU_KALAM[wd]), bad));
+        av.addView(kvColor(Strings.YAMA[lang], Panchangam.fmtRange(Panchangam.YAMAGANDAM[wd]), bad));
+        av.addView(kvColor(Strings.KULIGAI[lang], Panchangam.fmtRange(Panchangam.KULIGAI[wd]), bad));
         detailBox.addView(av);
         detailBox.addView(spacer(10));
 
         // Vasthu direction card
         LinearLayout vas = cardBox();
-        vas.addView(sectionTitle("Vasthu direction for the day"));
+        vas.addView(sectionTitle(Strings.VASTHU[lang]));
         String soolam = Panchangam.SOOLAM[wd];
         String favourable = Panchangam.opposite(soolam);
-        vas.addView(kvColor("Favourable direction", favourable, good));
-        vas.addView(kvColor("Soolam (avoid travel)", soolam, bad));
-        vas.addView(kv("Parigaram if you must go " + soolam.toLowerCase(),
-                "Take a little " + Panchangam.PARIGARAM[wd] + " before leaving"));
+        vas.addView(kvColor(Strings.FAVOURABLE[lang],
+                Strings.direction(lang, favourable), good));
+        vas.addView(kvColor(Strings.SOOLAM_L[lang],
+                Strings.direction(lang, soolam), bad));
+        vas.addView(kv(String.format(Strings.PARIGARAM_L[lang],
+                        Strings.direction(lang, soolam)),
+                String.format(Strings.PARIGARAM_NOTE[lang],
+                        Strings.PARIGARAM[lang][Strings.PARIGARAM_BY_WEEKDAY[wd]])));
         vas.addView(compass(soolam, favourable));
-        TextView note = tv("Traditional soolam reference by weekday. "
-                + "East & north are generally kept open/light in vasthu; "
-                + "south-west is the heavy/stable corner.", 11, sub);
+        TextView note = tv(Strings.VASTHU_NOTE[lang], 11, sub);
         note.setPadding(0, dp(8), 0, 0);
         vas.addView(note);
         detailBox.addView(vas);
@@ -383,14 +448,10 @@ public class MainActivity extends Activity {
 
     /** 3x3 compass: 8 directions around a centre, soolam red, favourable green. */
     private View compass(String soolam, String favourable) {
-        String[][] dirs = {
-            {"North-West", "North", "North-East"},
-            {"West", "•", "East"},
-            {"South-West", "South", "South-East"}
-        };
-        String[][] shortNames = {
-            {"NW", "N", "NE"}, {"W", "⌂", "E"}, {"SW", "S", "SE"}
-        };
+        // Direction indices (Strings.DIRECTIONS order N,NE,E,SE,S,SW,W,NW), -1 = centre
+        int[][] dirs = {{7, 0, 1}, {6, -1, 2}, {5, 4, 3}};
+        int soolamIdx = Strings.directionIndex(soolam);
+        int favIdx = Strings.directionIndex(favourable);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(0, dp(10), 0, 0);
@@ -398,18 +459,20 @@ public class MainActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             for (int c = 0; c < 3; c++) {
-                TextView t = tv(shortNames[r][c], 14, text);
+                int idx = dirs[r][c];
+                String label = idx < 0 ? "⌂" : Strings.DIRECTIONS_SHORT[lang][idx];
+                TextView t = tv(label, 14, text);
                 t.setGravity(Gravity.CENTER);
                 t.setTypeface(Typeface.DEFAULT_BOLD);
                 t.setPadding(0, dp(12), 0, dp(12));
                 GradientDrawable g = new GradientDrawable();
                 g.setCornerRadius(dp(10));
-                if (dirs[r][c].equals(soolam)) {
+                if (idx == soolamIdx) {
                     g.setColor(bad); t.setTextColor(Color.WHITE);
-                    t.setText(shortNames[r][c] + " ✗");
-                } else if (dirs[r][c].equals(favourable)) {
+                    t.setText(label + " ✗");
+                } else if (idx == favIdx) {
                     g.setColor(good); t.setTextColor(Color.WHITE);
-                    t.setText(shortNames[r][c] + " ✓");
+                    t.setText(label + " ✓");
                 } else {
                     g.setColor(chipBg);
                 }
@@ -490,7 +553,7 @@ public class MainActivity extends Activity {
         t.setBackground(g);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, dp(6), dp(4));
+        lp.setMargins(0, 0, 0, dp(4));
         t.setLayoutParams(lp);
         return t;
     }
