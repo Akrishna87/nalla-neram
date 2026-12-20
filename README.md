@@ -28,6 +28,13 @@ nalla neram and vasthu direction — for Android, fully offline.
     Visakam, Poosam, Thiruvonam
 - **Monthly summary**: Amavasai / Pournami / Ekadasi / Pradosham /
   Sashti / Sankatahara Chaturthi / Kiruthigai dates for the shown month
+- **Language: தமிழ் / Tanglish / English** — selector under the header
+  (மொழி). Applies everywhere: month/weekday names, Tamil months and
+  60-year year names, thithi, nakshatram, yogam, karanam, gowri,
+  festivals/observances, vasthu directions + compass, labels and
+  calendar cells. Tanglish is Tamil in English letters
+  (e.g. "Nalla Neram", "Rahu Kalam", "Amavasai", "Vadakku").
+  Choice is saved on the phone; English is the default.
 - Dark mode follows system. Zero permissions, no internet.
 
 ## Accuracy
@@ -84,6 +91,7 @@ Debug-signed, not a Play Store release.
 - `Astro.java` — Sun/Moon longitude, ayanamsa, Chennai sunrise/sunset
 - `TamilCalendar.java` — Tamil solar calendar conversion, year names
 - `Panchangam.java` — thithi/nakshatram/yogam/karanam, weekday tables,
-  gowri, soolam/vasthu, festivals
+  gowri, soolam/vasthu, festivals, and the `Strings` language tables
+  (English / Tamil / Tanglish)
 - `MainActivity.java` — calendar grid + selected-day detail UI
 - `docs/` — data sources, roadmap
