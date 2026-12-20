@@ -35,8 +35,9 @@ nalla neram and vasthu direction — for Android, fully offline.
   calendar cells. Tanglish is Tamil in English letters
   (e.g. "Nalla Neram", "Rahu Kalam", "Amavasai", "Vadakku").
   Choice is saved on the phone; English is the default. Each mode is
-  single-language, except the selected-day title card, which always shows
-  the date in both Tamil and English.
+  single-language, except the selected-day panel (title card, panchangam,
+  nalla neram, avoid times, vasthu), which always shows Tamil and English
+  together; clock times there use the English format (AM/PM).
 - Dark mode follows system. Zero permissions, no internet.
 
 ## Accuracy
