@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 — 2026-12-20
+
+- Language selector (மொழி) under the header: **தமிழ்** (Tamil script),
+  **Tanglish** (Tamil in English letters) and **English** (default).
+  Applies across the whole UI — calendar cells, month/weekday names,
+  Tamil months + 60-year year names, thithi/nakshatram/yogam/karanam,
+  gowri names, festivals/observances, vasthu directions and compass,
+  parigaram, labels and footer. Choice persists on the phone.
+- Festival detection now returns language-neutral codes; display names
+  come from the language tables. Unit tests verify table completeness
+  in all three languages.
+
 ## 1.0.1 — 2026-12-20
 
 - UI palette aligned exactly with Aalayam (maroon #5C141C, saffron #E87722, gold #C9942C, cream #FFF8EB; matching dark theme) so both apps feel like one family.
