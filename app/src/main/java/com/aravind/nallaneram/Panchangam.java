@@ -568,4 +568,17 @@ final class Strings {
                 + "அச்சிட்ட நாட்காட்டிகளில் சில நிமிடங்கள் வேறுபடலாம் • பாரம்பரிய குறிப்பு மட்டுமே",
         "Panchangam Chennai sooriya udhayathirku thoraayamaaga kanakkidappattadhu • "
                 + "achitta naatkaattigalil sila nimidangal verupadalaam • paarambariya kurippu mattume"};
+
+    // ---- Settings screen (shown Tamil + English together) ----
+    static final String[] SETTINGS = {"Settings", "அமைப்புகள்", "Amaippugal"};
+    static final String[] APPEARANCE = {"Appearance", "தோற்றம்", "Thotram"};
+    static final String[] THEME_MODE_L = {"Theme", "தீம்", "Theme"};
+    static final String[][] THEME_MODES = {
+        {"Auto", "தானியங்கி"}, {"Light", "வெளிச்சம்"}, {"Dark", "இருள்"}};
+    static final String[] COLOUR_THEME_L = {"Colour theme", "வண்ண தீம்", "Vanna theme"};
+    static final String[] TEXT_SIZE_L = {"Text size", "எழுத்து அளவு", "Ezhuthu alavu"};
+    static final String[][] TEXT_SIZES = {
+        {"Small", "சிறியது"}, {"Medium", "நடுத்தரம்"}, {"Large", "பெரியது"}};
+    static final String[] ABOUT = {"About", "பற்றி", "Patri"};
+    static final String[] VERSION_L = {"App version", "செயலி பதிப்பு", "Seyali pathippu"};
 }
