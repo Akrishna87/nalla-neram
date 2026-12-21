@@ -382,16 +382,17 @@ public class MainActivity extends Activity {
     }
 
     private void renderMonth() {
-        monthTitle.setText(Strings.GREG_MONTHS[lang][viewMonth1 - 1] + " " + viewYear);
+        // Month header is shown in Tamil and English together.
+        monthTitle.setText(bi("\n", L -> Strings.GREG_MONTHS[L][viewMonth1 - 1] + " " + viewYear));
         // Tamil months spanned by this English month
         TamilCalendar.TamilDate first = TamilCalendar.convert(viewYear, viewMonth1, 1);
         Calendar cal = Calendar.getInstance(Astro.IST);
         cal.set(viewYear, viewMonth1 - 1, 1);
         int daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
         TamilCalendar.TamilDate last = TamilCalendar.convert(viewYear, viewMonth1, daysInMonth);
-        String subText = Strings.TAMIL_MONTHS[lang][first.monthIndex] + " " + first.day + " – "
-                + Strings.TAMIL_MONTHS[lang][last.monthIndex] + " " + last.day
-                + " • " + Strings.yearName(lang, last) + " " + Strings.YEAR_WORD[lang];
+        String subText = bi("\n", L -> Strings.TAMIL_MONTHS[L][first.monthIndex] + " " + first.day + " – "
+                + Strings.TAMIL_MONTHS[L][last.monthIndex] + " " + last.day
+                + " • " + Strings.yearName(L, last) + " " + Strings.YEAR_WORD[L]);
         monthSub.setText(subText);
 
         grid.removeAllViews();
