@@ -28,7 +28,9 @@ nalla neram and vasthu direction — for Android, fully offline.
     Visakam, Poosam, Thiruvonam
 - **Monthly summary**: Amavasai / Pournami / Ekadasi / Pradosham /
   Sashti / Sankatahara Chaturthi / Kiruthigai dates for the shown month
-- **Language: தமிழ் / Tanglish / English** — selector under the header
+- **Settings (⚙)**: Auto/Light/Dark theme, four colour themes, text size,
+  language and the app version.
+- **Language: தமிழ் / Tanglish / English** — selector in Settings
   (மொழி). Applies everywhere: month/weekday names, Tamil months and
   60-year year names, thithi, nakshatram, yogam, karanam, gowri,
   festivals/observances, vasthu directions + compass, labels and
@@ -36,7 +38,7 @@ nalla neram and vasthu direction — for Android, fully offline.
   (e.g. "Nalla Neram", "Rahu Kalam", "Amavasai", "Vadakku").
   Choice is saved on the phone; English is the default. Each mode is
   single-language, except the selected-day panel (title card, panchangam,
-  nalla neram, avoid times, vasthu), which always shows Tamil and English
+  nalla neram, avoid times, vasthu) and Important days, which always shows Tamil and English
   together; clock times there use the English format (AM/PM).
 - Dark mode follows system. Zero permissions, no internet.
 

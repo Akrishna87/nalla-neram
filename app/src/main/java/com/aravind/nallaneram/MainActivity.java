@@ -2,6 +2,7 @@ package com.aravind.nallaneram;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -42,26 +43,31 @@ public class MainActivity extends Activity {
     // Palette
     private int bg, card, text, sub, accent, accent2, chipBg, good, bad, gold;
 
+    // Settings (saved on the phone)
+    private boolean showSettings;
+    private int themeMode;   // 0 = follow system, 1 = light, 2 = dark
+    private int accentIdx;   // index into THEMES
+    private int sizeIdx = 1; // index into TEXT_SCALES
+    private float textScale = 1f;
+    private int[] headerColors = new int[3];
+
+    private static final float[] TEXT_SCALES = {0.9f, 1f, 1.15f};
+
+    /** Colour themes: accent (light mode), accent (dark mode), highlight, header gradient. */
+    private static final String[][] THEME_NAMES = {
+        {"Kumkum", "குங்குமம்"}, {"Saffron", "காவி"},
+        {"Green", "பச்சை"}, {"Indigo", "நீலம்"}};
+    private static final String[][] THEME_COLORS = {
+        {"#5C141C", "#C0485A", "#E87722", "#5C141C", "#A03C19", "#E87722"},
+        {"#B5560C", "#F0903A", "#F2B01E", "#8A3D08", "#C96A12", "#F2B01E"},
+        {"#1F5D3A", "#4DB37A", "#C9942C", "#143D27", "#2E7D4F", "#C9942C"},
+        {"#2B3A8C", "#7C8CF0", "#E8A33D", "#1B2566", "#3F51B5", "#E8A33D"}};
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        dark = (getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        if (dark) {
-            bg = Color.parseColor("#1A1114"); card = Color.parseColor("#2A1E22");
-            text = Color.parseColor("#F5E8DC"); sub = Color.parseColor("#D8BFA8");
-            chipBg = Color.parseColor("#40302C");
-        } else {
-            bg = Color.parseColor("#FFF8EB"); card = Color.WHITE;
-            text = Color.parseColor("#332018"); sub = Color.parseColor("#6B4A35");
-            chipBg = Color.parseColor("#FFE8CC");
-        }
-        accent = Color.parseColor("#5C141C");   // kumkum / maroon-red
-        accent2 = Color.parseColor("#E87722");  // saffron
-        good = Color.parseColor("#2E8B57");
-        bad = Color.parseColor("#B23C32");
-        gold = Color.parseColor("#C9942C");
+        applyPalette();
 
         Calendar now = Calendar.getInstance(Astro.IST);
         viewYear = selYear = now.get(Calendar.YEAR);
@@ -80,11 +86,44 @@ public class MainActivity extends Activity {
         buildUi();
     }
 
+    /** Reads the saved settings and sets every colour and the text scale. */
+    private void applyPalette() {
+        SharedPreferences sp = getSharedPreferences("nalla_neram", MODE_PRIVATE);
+        themeMode = sp.getInt("theme_mode", 0);
+        accentIdx = Math.max(0, Math.min(THEME_COLORS.length - 1, sp.getInt("accent", 0)));
+        sizeIdx = Math.max(0, Math.min(TEXT_SCALES.length - 1, sp.getInt("text_size", 1)));
+        textScale = TEXT_SCALES[sizeIdx];
+        boolean sysDark = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        dark = themeMode == 2 || (themeMode == 0 && sysDark);
+        if (dark) {
+            bg = Color.parseColor("#1A1114"); card = Color.parseColor("#2A1E22");
+            text = Color.parseColor("#F5E8DC"); sub = Color.parseColor("#D8BFA8");
+            chipBg = Color.parseColor("#40302C");
+        } else {
+            bg = Color.parseColor("#FFF8EB"); card = Color.WHITE;
+            text = Color.parseColor("#332018"); sub = Color.parseColor("#6B4A35");
+            chipBg = Color.parseColor("#FFE8CC");
+        }
+        String[] t = THEME_COLORS[accentIdx];
+        accent = Color.parseColor(dark ? t[1] : t[0]);
+        accent2 = Color.parseColor(t[2]);
+        headerColors = new int[]{Color.parseColor(t[3]), Color.parseColor(t[4]),
+                Color.parseColor(t[5])};
+        good = Color.parseColor("#2E8B57");
+        bad = Color.parseColor("#B23C32");
+        gold = Color.parseColor("#C9942C");
+    }
+
     /** (Re)builds every view in the current language, keeping selection. */
     private void buildUi() {
+        scroll.setBackgroundColor(bg);
         root.removeAllViews();
+        if (showSettings) {
+            buildSettings();
+            return;
+        }
         buildHeader();
-        buildLanguageRow();
         buildCalendarCard();
         summaryBox = new LinearLayout(this);
         summaryBox.setOrientation(LinearLayout.VERTICAL);
@@ -101,48 +140,141 @@ public class MainActivity extends Activity {
         renderDetail();
     }
 
-    private void setLanguage(int newLang) {
-        if (newLang == lang) return;
-        lang = newLang;
-        SharedPreferences.Editor e =
-                getSharedPreferences("nalla_neram", MODE_PRIVATE).edit();
-        e.putString("lang", Strings.code(lang));
-        e.apply();
+    /** Rebuilds the screen after a setting changes, keeping the scroll position. */
+    private void rebuildKeepingScroll() {
         int y = scroll.getScrollY();
         buildUi();
         scroll.post(() -> scroll.scrollTo(0, y));
     }
 
-    /** மொழி selector: தமிழ் | Tanglish | English. */
-    private void buildLanguageRow() {
+    private void setLanguage(int newLang) {
+        if (newLang == lang) return;
+        lang = newLang;
+        getSharedPreferences("nalla_neram", MODE_PRIVATE).edit()
+                .putString("lang", Strings.code(lang)).apply();
+        rebuildKeepingScroll();
+    }
+
+    private void saveInt(String key, int value) {
+        getSharedPreferences("nalla_neram", MODE_PRIVATE).edit().putInt(key, value).apply();
+        applyPalette();
+        rebuildKeepingScroll();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (showSettings) {
+            showSettings = false;
+            buildUi();
+            scroll.post(() -> scroll.scrollTo(0, 0));
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    // ---------- settings ----------
+    private String appVersion() {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return pi.versionName + " (" + pi.versionCode + ")";
+        } catch (Exception e) {
+            return "?";
+        }
+    }
+
+    /** A row of equal-width chips; the picked one is filled with its colour. */
+    private View chipRow(String[] labels, int selected, int[] colors,
+                         java.util.function.IntConsumer onPick) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView label = tv(Strings.LANGUAGE[lang], 13, sub);
-        label.setTypeface(Typeface.DEFAULT_BOLD);
-        label.setPadding(0, 0, dp(10), 0);
-        row.addView(label);
-        String[] names = {"தமிழ்", "Tanglish", "English"};
-        int[] langs = {Strings.TA, Strings.TANGLISH, Strings.EN};
-        for (int i = 0; i < 3; i++) {
-            final int target = langs[i];
-            TextView b = tv(names[i], 13, target == lang ? Color.WHITE : text);
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            boolean on = i == selected;
+            TextView b = tv((on ? "✓ " : "") + labels[i], 12, on ? Color.WHITE : text);
             b.setTypeface(Typeface.DEFAULT_BOLD);
             b.setGravity(Gravity.CENTER);
-            b.setPadding(dp(14), dp(7), dp(14), dp(7));
+            b.setPadding(dp(4), dp(10), dp(4), dp(10));
             GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(dp(20));
-            g.setColor(target == lang ? accent : chipBg);
+            g.setCornerRadius(dp(14));
+            int fill = colors != null ? colors[i] : accent;
+            g.setColor(on ? fill : chipBg);
+            if (!on && colors != null) g.setStroke(dp(2), colors[i]);
             b.setBackground(g);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(0, 0, dp(8), 0);
-            b.setLayoutParams(lp);
-            b.setOnClickListener(v -> setLanguage(target));
-            row.addView(b);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(dp(3), 0, dp(3), 0);
+            row.addView(b, lp);
+            b.setOnClickListener(v -> onPick.accept(idx));
         }
-        root.addView(row);
+        return row;
+    }
+
+    private TextView settingLabel(String s) {
+        TextView t = tv(s, 13, sub);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(0, dp(12), 0, dp(6));
+        return t;
+    }
+
+    private void buildSettings() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        Button back = navBtn("‹");
+        back.setOnClickListener(v -> onBackPressed());
+        bar.addView(back);
+        TextView title = tv(bi(" / ", L -> Strings.SETTINGS[L]), 22, text);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        bar.addView(title);
+        root.addView(bar);
+        root.addView(spacer(8));
+
+        // Appearance
+        LinearLayout ap = cardBox();
+        ap.addView(sectionTitle(bi(" / ", L -> Strings.APPEARANCE[L])));
+        ap.addView(settingLabel(bi(" / ", L -> Strings.THEME_MODE_L[L])));
+        String[] modes = new String[3];
+        for (int i = 0; i < 3; i++) {
+            final int m = i;
+            modes[i] = bi("\n", L -> Strings.THEME_MODES[m][L == Strings.TA ? 1 : 0]);
+        }
+        ap.addView(chipRow(modes, themeMode, null, i -> saveInt("theme_mode", i)));
+
+        ap.addView(settingLabel(bi(" / ", L -> Strings.COLOUR_THEME_L[L])));
+        String[] names = new String[THEME_NAMES.length];
+        int[] cols = new int[THEME_NAMES.length];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = THEME_NAMES[i][1] + "\n" + THEME_NAMES[i][0];
+            cols[i] = Color.parseColor(THEME_COLORS[i][dark ? 1 : 0]);
+        }
+        ap.addView(chipRow(names, accentIdx, cols, i -> saveInt("accent", i)));
+
+        ap.addView(settingLabel(bi(" / ", L -> Strings.TEXT_SIZE_L[L])));
+        String[] sizes = new String[3];
+        for (int i = 0; i < 3; i++) {
+            final int m = i;
+            sizes[i] = bi("\n", L -> Strings.TEXT_SIZES[m][L == Strings.TA ? 1 : 0]);
+        }
+        ap.addView(chipRow(sizes, sizeIdx, null, i -> saveInt("text_size", i)));
+        root.addView(ap);
         root.addView(spacer(12));
+
+        // Language
+        LinearLayout lg = cardBox();
+        lg.addView(sectionTitle(bi(" / ", L -> Strings.LANGUAGE[L])));
+        int[] langs = {Strings.TA, Strings.TANGLISH, Strings.EN};
+        int sel = lang == Strings.TA ? 0 : lang == Strings.TANGLISH ? 1 : 2;
+        lg.addView(chipRow(new String[]{"தமிழ்", "Tanglish", "English"}, sel, null,
+                i -> setLanguage(langs[i])));
+        root.addView(lg);
+        root.addView(spacer(12));
+
+        // About
+        LinearLayout ab = cardBox();
+        ab.addView(sectionTitle(bi(" / ", L -> Strings.ABOUT[L])));
+        ab.addView(kv(bi("\n", L -> Strings.TITLE[L]), ""));
+        ab.addView(kv(bi("\n", L -> Strings.VERSION_L[L]), appVersion()));
+        root.addView(ab);
     }
 
     // ---------- header ----------
@@ -152,13 +284,27 @@ public class MainActivity extends Activity {
         head.setPadding(dp(18), dp(16), dp(18), dp(16));
         GradientDrawable g = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Color.parseColor("#5C141C"), Color.parseColor("#A03C19"), accent2});
+                headerColors);
         g.setCornerRadius(dp(20));
         head.setBackground(g);
 
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = tv(Strings.TITLE[lang], 24, Color.WHITE);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        head.addView(title);
+        top.addView(title, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView gear = tv("⚙", 24, Color.WHITE);
+        gear.setPadding(dp(10), dp(4), dp(4), dp(4));
+        gear.setContentDescription("Settings");
+        gear.setOnClickListener(v -> {
+            showSettings = true;
+            buildUi();
+            scroll.post(() -> scroll.scrollTo(0, 0));
+        });
+        top.addView(gear);
+        head.addView(top);
         TextView s = tv(Strings.SUBTITLE[lang], 12, Color.parseColor("#FFEBD2"));
         head.addView(s);
         root.addView(head);
@@ -280,13 +426,14 @@ public class MainActivity extends Activity {
         if (summaryBox == null) return;
         summaryBox.removeAllViews();
         LinearLayout box = cardBox();
-        box.addView(sectionTitle(Strings.IMPORTANT_DAYS[lang] + " — "
-                + Strings.GREG_MONTHS[lang][viewMonth1 - 1] + " " + viewYear));
+        // Shown in Tamil and English together, like the day panel.
+        box.addView(sectionTitle(bi("\n", L -> Strings.IMPORTANT_DAYS[L] + " — "
+                + Strings.GREG_MONTHS[L][viewMonth1 - 1] + " " + viewYear)));
         String[] codes = {"AMAVASAI", "POURNAMI", "EKADASI", "PRADOSHAM",
                 "SASHTI", "SANKATAHARA_CHATURTHI", "KIRUTHIGAI"};
         int[] thithis = {30, 15, 11, 13, 6, 19, -3};
         for (int i = 0; i < codes.length; i++) {
-            StringBuilder dates = new StringBuilder();
+            final List<int[]> hits = new ArrayList<>(); // {day, weekday}
             for (int d = 1; d <= daysInMonth; d++) {
                 Panchangam.Day pd = Panchangam.compute(viewYear, viewMonth1, d);
                 boolean hit;
@@ -295,15 +442,20 @@ public class MainActivity extends Activity {
                 else if (codes[i].equals("SASHTI")) hit = pd.thithiIndex == 6 || pd.thithiIndex == 21;
                 else if (thithis[i] < 0) hit = pd.nakshatraIndex == -thithis[i];
                 else hit = pd.thithiIndex == thithis[i];
-                if (hit) {
-                    if (dates.length() > 0) dates.append(", ");
-                    dates.append(d).append(" ")
-                            .append(Strings.GREG_MONTHS_SHORT[lang][viewMonth1 - 1])
-                            .append(" (").append(Strings.WEEKDAYS_SHORT[lang][pd.weekday]).append(")");
-                }
+                if (hit) hits.add(new int[]{d, pd.weekday});
             }
-            box.addView(kv(Strings.festival(lang, codes[i]),
-                    dates.length() == 0 ? "—" : dates.toString()));
+            final String code = codes[i];
+            String value = hits.isEmpty() ? "—" : bi("\n", L -> {
+                StringBuilder dates = new StringBuilder();
+                for (int[] h : hits) {
+                    if (dates.length() > 0) dates.append(", ");
+                    dates.append(h[0]).append(" ")
+                            .append(Strings.GREG_MONTHS_SHORT[L][viewMonth1 - 1])
+                            .append(" (").append(Strings.WEEKDAYS_SHORT[L][h[1]]).append(")");
+                }
+                return dates.toString();
+            });
+            box.addView(kv(bi("\n", L -> Strings.festival(L, code)), value));
         }
         summaryBox.addView(box);
     }
@@ -515,7 +667,7 @@ public class MainActivity extends Activity {
     private TextView tv(String s, int sizeSp, int color) {
         TextView t = new TextView(this);
         t.setText(s);
-        t.setTextSize(sizeSp);
+        t.setTextSize(sizeSp * textScale);
         t.setTextColor(color);
         return t;
     }

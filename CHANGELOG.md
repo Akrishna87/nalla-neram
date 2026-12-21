@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 — 2026-12-21
+
+- New **Settings** screen (⚙ in the header): theme (Auto / Light / Dark),
+  colour theme (Kumkum / Saffron / Green / Indigo), text size, language
+  (moved here from the main screen) and the app version.
+- Important days is now shown in Tamil and English together.
+- The selected-day panel (title card, panchangam, nalla neram, avoid,
+  vasthu) shows Tamil and English together.
+
 ## 1.1.1 — 2026-12-20
 
 - Language purity fix: no more mixed/bilingual words. English mode no
