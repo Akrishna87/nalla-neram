@@ -317,18 +317,25 @@ public class MainActivity extends Activity {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER_VERTICAL);
+        // Coloured month bar (theme gradient), like a printed wall calendar.
+        GradientDrawable bar = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT, headerColors);
+        bar.setCornerRadius(dp(14));
+        nav.setBackground(bar);
+        nav.setPadding(dp(4), dp(6), dp(4), dp(6));
 
         Button prev = navBtn("‹");
+        prev.setTextColor(Color.WHITE);
         prev.setOnClickListener(v -> shiftMonth(-1));
         nav.addView(prev);
 
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setGravity(Gravity.CENTER);
-        monthTitle = tv("", 20, text);
+        monthTitle = tv("", 20, Color.WHITE);
         monthTitle.setTypeface(Typeface.DEFAULT_BOLD);
         monthTitle.setGravity(Gravity.CENTER);
-        monthSub = tv("", 12, sub);
+        monthSub = tv("", 12, Color.parseColor("#FFEBD2"));
         monthSub.setGravity(Gravity.CENTER);
         titles.addView(monthTitle);
         titles.addView(monthSub);
@@ -336,6 +343,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         Button next = navBtn("›");
+        next.setTextColor(Color.WHITE);
         next.setOnClickListener(v -> shiftMonth(1));
         nav.addView(next);
         box.addView(nav);
@@ -358,10 +366,20 @@ public class MainActivity extends Activity {
         LinearLayout dow = new LinearLayout(this);
         dow.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < 7; i++) {
-            TextView t = tv(Strings.WEEKDAYS_SHORT[lang][i], 12, i == 0 ? accent : sub);
-            t.setTypeface(Typeface.DEFAULT_BOLD);
-            t.setGravity(Gravity.CENTER);
-            dow.addView(t, new LinearLayout.LayoutParams(0,
+            // English (upper case) over Tamil, like a printed wall calendar.
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER);
+            int c = i == 0 ? accent : sub;
+            TextView en = tv(Strings.WEEKDAYS_SHORT[Strings.EN][i].toUpperCase(), 12, c);
+            en.setTypeface(Typeface.DEFAULT_BOLD);
+            en.setGravity(Gravity.CENTER);
+            TextView ta = tv(Strings.WEEKDAYS_SHORT[Strings.TA][i], 11, c);
+            ta.setTypeface(Typeface.DEFAULT_BOLD);
+            ta.setGravity(Gravity.CENTER);
+            col.addView(en);
+            col.addView(ta);
+            dow.addView(col, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
         dow.setPadding(0, dp(8), 0, dp(4));
