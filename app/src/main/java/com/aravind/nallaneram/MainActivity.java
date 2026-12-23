@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,11 +21,17 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * Nalla Neram — English monthly calendar with Tamil dates in every cell.
- * Selecting a day shows the full Tamil day details (panchangam, nalla
- * neram, rahu kalam, vasthu/soolam direction) in a panel under the grid.
+ * Nalla Neram v2.0 — traditional Tamil wall-calendar look: blue header
+ * band (English + Tamil month, Tamil year name, Tamil months spanned),
+ * pastel weekday row, white cells with gold borders, big purple English
+ * date (red Sundays/holidays), green Tamil date bottom-right, thithi
+ * top-left, festival name and drawn symbols (● Amavasai, ○ Pournami,
+ * ■ Ashtami, ▲ Navami, ☀ karinaal, ♥ subamuhurtham). Selecting a day
+ * shows panchangam / nalla neram / vasthu details below the sheet.
+ * All artwork is simple shapes/text drawn in code — no copied images.
  * Plain Java, UI in code, offline, zero permissions.
  */
 public class MainActivity extends Activity {
@@ -35,34 +42,50 @@ public class MainActivity extends Activity {
     private int viewYear, viewMonth1;
     private int selYear, selMonth1, selDay;
     private LinearLayout root;
-    private TextView monthTitle, monthSub;
+    private TextView headerMonth, headerYear, headerTamilMonths;
     private GridLayout grid;
-    private LinearLayout detailBox;
-    private LinearLayout summaryBox;
+    private LinearLayout infoBox, detailBox, summaryBox;
 
-    // Palette
-    private int bg, card, text, sub, accent, accent2, chipBg, good, bad, gold;
-
-    // Settings (saved on the phone)
+    // Settings (saved on the phone; carried over from v1.2)
     private boolean showSettings;
     private int themeMode;   // 0 = follow system, 1 = light, 2 = dark
-    private int accentIdx;   // index into THEMES
-    private int sizeIdx = 1; // index into TEXT_SCALES
+    private int accentIdx;
+    private int sizeIdx = 1;
     private float textScale = 1f;
-    private int[] headerColors = new int[3];
-
     private static final float[] TEXT_SCALES = {0.9f, 1f, 1.15f};
-
-    /** Colour themes: accent (light mode), accent (dark mode), highlight, header gradient. */
     private static final String[][] THEME_NAMES = {
         {"Kumkum", "குங்குமம்"}, {"Saffron", "காவி"},
         {"Green", "பச்சை"}, {"Indigo", "நீலம்"}};
     private static final String[][] THEME_COLORS = {
-        {"#5C141C", "#C0485A", "#E87722", "#5C141C", "#A03C19", "#E87722"},
-        {"#B5560C", "#F0903A", "#F2B01E", "#8A3D08", "#C96A12", "#F2B01E"},
-        {"#1F5D3A", "#4DB37A", "#C9942C", "#143D27", "#2E7D4F", "#C9942C"},
-        {"#2B3A8C", "#7C8CF0", "#E8A33D", "#1B2566", "#3F51B5", "#E8A33D"}};
+        {"#5C141C", "#C0485A", "#E87722"},
+        {"#B5560C", "#F0903A", "#F2B01E"},
+        {"#1F5D3A", "#4DB37A", "#C9942C"},
+        {"#2B3A8C", "#7C8CF0", "#E8A33D"}};
 
+    // Detail-panel palette (adapts to dark mode)
+    private int bg, card, text, sub, accent, accent2, chipBg, good, bad, gold;
+
+    // Wall-calendar sheet palette (paper look, same in dark mode)
+    private static final int SHEET_BLUE = Color.parseColor("#0B55C4");
+    private static final int SHEET_BLUE_DARK = Color.parseColor("#083E8F");
+    private static final int CELL_BORDER = Color.parseColor("#E3B93C");
+    private static final int DATE_PURPLE = Color.parseColor("#3B0A8F");
+    private static final int DATE_RED = Color.parseColor("#D81F26");
+    private static final int TAMIL_GREEN = Color.parseColor("#177A2E");
+    private static final int SYMBOL_NAVY = Color.parseColor("#1B2A9E");
+    private static final int[] DOW_PASTEL = {
+        Color.parseColor("#FDE8EC"), Color.parseColor("#F3E8FD"),
+        Color.parseColor("#E4F0FE"), Color.parseColor("#E6F7E9"),
+        Color.parseColor("#FFF4D6"), Color.parseColor("#FDEBD7"),
+        Color.parseColor("#E8F1F8")};
+    private static final String[] DOW_EN = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
+    /** Festival codes that make the big date red (holidays/major days). */
+    private static final String[] MAJOR = {
+        "TAMIL_NEW_YEAR", "PONGAL", "MAATTU_PONGAL", "KAANUM_PONGAL",
+        "AADI_PERUKKU", "VAIKUNTA_EKADASI", "KARTHIGAI_DEEPAM",
+        "PANGUNI_UTHIRAM", "MAHA_SHIVARATRI", "VINAYAGAR_CHATURTHI_FEST",
+        "KRISHNA_JAYANTHI", "NAVARATRI", "SARASWATI_POOJA", "AYUDHA_POOJA",
+        "DEEPAVALI"};
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -80,13 +103,14 @@ public class MainActivity extends Activity {
         scroll.setBackgroundColor(bg);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(14), dp(14), dp(14), dp(28));
+        root.setPadding(dp(8), dp(10), dp(8), dp(28));
         scroll.addView(root);
         setContentView(scroll);
         buildUi();
     }
 
-    /** Reads the saved settings and sets every colour and the text scale. */
+    /** Reads saved settings; sets detail-panel colours and text scale.
+     *  The wall-calendar sheet itself stays paper-white/blue. */
     private void applyPalette() {
         SharedPreferences sp = getSharedPreferences("nalla_neram", MODE_PRIVATE);
         themeMode = sp.getInt("theme_mode", 0);
@@ -97,22 +121,20 @@ public class MainActivity extends Activity {
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         dark = themeMode == 2 || (themeMode == 0 && sysDark);
         if (dark) {
-            bg = Color.parseColor("#1A1114"); card = Color.parseColor("#2A1E22");
-            text = Color.parseColor("#F5E8DC"); sub = Color.parseColor("#D8BFA8");
-            chipBg = Color.parseColor("#40302C");
+            bg = Color.parseColor("#14161F"); card = Color.parseColor("#222636");
+            text = Color.parseColor("#F2EFE6"); sub = Color.parseColor("#B9BDCB");
+            chipBg = Color.parseColor("#2E3550");
         } else {
-            bg = Color.parseColor("#FFF8EB"); card = Color.WHITE;
-            text = Color.parseColor("#332018"); sub = Color.parseColor("#6B4A35");
-            chipBg = Color.parseColor("#FFE8CC");
+            bg = Color.parseColor("#F4EFE2"); card = Color.WHITE;
+            text = Color.parseColor("#2B2118"); sub = Color.parseColor("#6B5B45");
+            chipBg = Color.parseColor("#EAF0FE");
         }
         String[] t = THEME_COLORS[accentIdx];
         accent = Color.parseColor(dark ? t[1] : t[0]);
         accent2 = Color.parseColor(t[2]);
-        headerColors = new int[]{Color.parseColor(t[3]), Color.parseColor(t[4]),
-                Color.parseColor(t[5])};
         good = Color.parseColor("#2E8B57");
         bad = Color.parseColor("#B23C32");
-        gold = Color.parseColor("#C9942C");
+        gold = Color.parseColor("#B8860B");
     }
 
     /** (Re)builds every view in the current language, keeping selection. */
@@ -123,8 +145,8 @@ public class MainActivity extends Activity {
             buildSettings();
             return;
         }
-        buildHeader();
-        buildCalendarCard();
+        buildLanguageRow();
+        buildCalendarSheet();
         summaryBox = new LinearLayout(this);
         summaryBox.setOrientation(LinearLayout.VERTICAL);
         root.addView(summaryBox);
@@ -140,25 +162,24 @@ public class MainActivity extends Activity {
         renderDetail();
     }
 
-    /** Rebuilds the screen after a setting changes, keeping the scroll position. */
-    private void rebuildKeepingScroll() {
+    private void setLanguage(int newLang) {
+        if (newLang == lang) return;
+        lang = newLang;
+        SharedPreferences.Editor e =
+                getSharedPreferences("nalla_neram", MODE_PRIVATE).edit();
+        e.putString("lang", Strings.code(lang));
+        e.apply();
         int y = scroll.getScrollY();
         buildUi();
         scroll.post(() -> scroll.scrollTo(0, y));
     }
 
-    private void setLanguage(int newLang) {
-        if (newLang == lang) return;
-        lang = newLang;
-        getSharedPreferences("nalla_neram", MODE_PRIVATE).edit()
-                .putString("lang", Strings.code(lang)).apply();
-        rebuildKeepingScroll();
-    }
-
     private void saveInt(String key, int value) {
         getSharedPreferences("nalla_neram", MODE_PRIVATE).edit().putInt(key, value).apply();
         applyPalette();
-        rebuildKeepingScroll();
+        int y = scroll.getScrollY();
+        buildUi();
+        scroll.post(() -> scroll.scrollTo(0, y));
     }
 
     @Override
@@ -221,6 +242,7 @@ public class MainActivity extends Activity {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         Button back = navBtn("‹");
+        back.setTextColor(text);
         back.setOnClickListener(v -> onBackPressed());
         bar.addView(back);
         TextView title = tv(bi(" / ", L -> Strings.SETTINGS[L]), 22, text);
@@ -277,79 +299,44 @@ public class MainActivity extends Activity {
         root.addView(ab);
     }
 
-    // ---------- header ----------
-    private void buildHeader() {
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.VERTICAL);
-        head.setPadding(dp(18), dp(16), dp(18), dp(16));
-        GradientDrawable g = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                headerColors);
-        g.setCornerRadius(dp(20));
-        head.setBackground(g);
-
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = tv(Strings.TITLE[lang], 24, Color.WHITE);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        top.addView(title, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView gear = tv("⚙", 24, Color.WHITE);
-        gear.setPadding(dp(10), dp(4), dp(4), dp(4));
-        gear.setContentDescription("Settings");
-        gear.setOnClickListener(v -> {
-            showSettings = true;
-            buildUi();
-            scroll.post(() -> scroll.scrollTo(0, 0));
-        });
-        top.addView(gear);
-        head.addView(top);
-        TextView s = tv(Strings.SUBTITLE[lang], 12, Color.parseColor("#FFEBD2"));
-        head.addView(s);
-        root.addView(head);
-        root.addView(spacer(12));
-    }
-
-    // ---------- calendar ----------
-    private void buildCalendarCard() {
-        LinearLayout box = cardBox();
-        LinearLayout nav = new LinearLayout(this);
-        nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setGravity(Gravity.CENTER_VERTICAL);
-        // Coloured month bar (theme gradient), like a printed wall calendar.
-        GradientDrawable bar = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT, headerColors);
-        bar.setCornerRadius(dp(14));
-        nav.setBackground(bar);
-        nav.setPadding(dp(4), dp(6), dp(4), dp(6));
-
-        Button prev = navBtn("‹");
-        prev.setTextColor(Color.WHITE);
-        prev.setOnClickListener(v -> shiftMonth(-1));
-        nav.addView(prev);
-
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        titles.setGravity(Gravity.CENTER);
-        monthTitle = tv("", 20, Color.WHITE);
-        monthTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        monthTitle.setGravity(Gravity.CENTER);
-        monthSub = tv("", 12, Color.parseColor("#FFEBD2"));
-        monthSub.setGravity(Gravity.CENTER);
-        titles.addView(monthTitle);
-        titles.addView(monthSub);
-        nav.addView(titles, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        Button next = navBtn("›");
-        next.setTextColor(Color.WHITE);
-        next.setOnClickListener(v -> shiftMonth(1));
-        nav.addView(next);
-        box.addView(nav);
-
-        Button today = navBtn(Strings.TODAY[lang]);
-        today.setTextSize(13);
+    /** மொழி selector: தமிழ் | Tanglish | English, plus Today button. */
+    private void buildLanguageRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView label = tv(Strings.LANGUAGE[lang], 13, sub);
+        label.setTypeface(Typeface.DEFAULT_BOLD);
+        label.setPadding(dp(4), 0, dp(8), 0);
+        row.addView(label);
+        String[] names = {"தமிழ்", "Tanglish", "English"};
+        int[] langs = {Strings.TA, Strings.TANGLISH, Strings.EN};
+        for (int i = 0; i < 3; i++) {
+            final int target = langs[i];
+            TextView b = tv(names[i], 13, target == lang ? Color.WHITE : text);
+            b.setTypeface(Typeface.DEFAULT_BOLD);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(dp(12), dp(6), dp(12), dp(6));
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(dp(20));
+            g.setColor(target == lang ? SHEET_BLUE : chipBg);
+            b.setBackground(g);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, dp(6), 0);
+            b.setLayoutParams(lp);
+            b.setOnClickListener(v -> setLanguage(target));
+            row.addView(b);
+        }
+        View fill = new View(this);
+        row.addView(fill, new LinearLayout.LayoutParams(0, 1, 1f));
+        TextView today = tv(Strings.TODAY[lang], 13, Color.WHITE);
+        today.setTypeface(Typeface.DEFAULT_BOLD);
+        today.setGravity(Gravity.CENTER);
+        today.setPadding(dp(12), dp(6), dp(12), dp(6));
+        GradientDrawable tg = new GradientDrawable();
+        tg.setCornerRadius(dp(20));
+        tg.setColor(DATE_RED);
+        today.setBackground(tg);
         today.setOnClickListener(v -> {
             Calendar now = Calendar.getInstance(Astro.IST);
             viewYear = selYear = now.get(Calendar.YEAR);
@@ -357,38 +344,112 @@ public class MainActivity extends Activity {
             selDay = now.get(Calendar.DAY_OF_MONTH);
             renderMonth(); renderDetail();
         });
-        LinearLayout todayRow = new LinearLayout(this);
-        todayRow.setGravity(Gravity.CENTER);
-        todayRow.addView(today);
-        box.addView(todayRow);
+        row.addView(today);
+        TextView gear = tv("⚙", 20, sub);
+        gear.setPadding(dp(10), dp(2), dp(2), dp(2));
+        gear.setContentDescription("Settings");
+        gear.setOnClickListener(v -> {
+            showSettings = true;
+            buildUi();
+            scroll.post(() -> scroll.scrollTo(0, 0));
+        });
+        row.addView(gear);
+        root.addView(row);
+        root.addView(spacer(10));
+    }
 
-        // Weekday header Sun..Sat
+    // ---------- wall-calendar sheet ----------
+    private void buildCalendarSheet() {
+        LinearLayout sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable frame = new GradientDrawable();
+        frame.setColor(Color.WHITE);
+        frame.setStroke(dp(3), SHEET_BLUE_DARK);
+        sheet.setBackground(frame);
+        sheet.setElevation(dp(3));
+
+        // Blue header band: ‹ DECEMBER டிசம்பர் 2026   ஸ்ரீ பராபவ / கார்த்திகை - மார்கழி ›
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(2), dp(10), dp(2), dp(10));
+        head.setBackgroundColor(SHEET_BLUE);
+
+        Button prev = navBtn("‹");
+        prev.setOnClickListener(v -> shiftMonth(-1));
+        head.addView(prev);
+
+        LinearLayout left = new LinearLayout(this);
+        left.setOrientation(LinearLayout.VERTICAL);
+        headerMonth = tv("", 21, Color.WHITE);
+        headerMonth.setTypeface(Typeface.DEFAULT_BOLD);
+        headerMonth.setSingleLine(true);
+        left.addView(headerMonth);
+        TextView appName = tv(Strings.TITLE[lang], 11, Color.parseColor("#CFE2FF"));
+        left.addView(appName);
+        head.addView(left, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1.35f));
+
+        LinearLayout right = new LinearLayout(this);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setGravity(Gravity.END);
+        headerYear = tv("", 17, Color.WHITE);
+        headerYear.setTypeface(Typeface.DEFAULT_BOLD);
+        headerYear.setGravity(Gravity.END);
+        headerYear.setSingleLine(true);
+        right.addView(headerYear);
+        headerTamilMonths = tv("", 14, Color.WHITE);
+        headerTamilMonths.setTypeface(Typeface.DEFAULT_BOLD);
+        headerTamilMonths.setGravity(Gravity.END);
+        headerTamilMonths.setSingleLine(true);
+        right.addView(headerTamilMonths);
+        head.addView(right, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button next = navBtn("›");
+        next.setOnClickListener(v -> shiftMonth(1));
+        head.addView(next);
+        sheet.addView(head);
+
+        // Weekday header: SUN ஞாயிறு ... pastel, Sunday red
         LinearLayout dow = new LinearLayout(this);
         dow.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < 7; i++) {
-            // English (upper case) over Tamil, like a printed wall calendar.
-            LinearLayout col = new LinearLayout(this);
-            col.setOrientation(LinearLayout.VERTICAL);
-            col.setGravity(Gravity.CENTER);
-            int c = i == 0 ? accent : sub;
-            TextView en = tv(Strings.WEEKDAYS_SHORT[Strings.EN][i].toUpperCase(), 12, c);
+            LinearLayout c = new LinearLayout(this);
+            c.setOrientation(LinearLayout.VERTICAL);
+            c.setGravity(Gravity.CENTER);
+            c.setPadding(0, dp(4), 0, dp(4));
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(DOW_PASTEL[i]);
+            g.setStroke(1, CELL_BORDER);
+            c.setBackground(g);
+            int col = i == 0 ? DATE_RED : Color.parseColor("#243B6B");
+            TextView en = tv(DOW_EN[i], 12, col);
             en.setTypeface(Typeface.DEFAULT_BOLD);
             en.setGravity(Gravity.CENTER);
-            TextView ta = tv(Strings.WEEKDAYS_SHORT[Strings.TA][i], 11, c);
+            c.addView(en);
+            TextView ta = tv(Panchangam.WEEKDAYS_TAMIL[i], 11, col);
             ta.setTypeface(Typeface.DEFAULT_BOLD);
             ta.setGravity(Gravity.CENTER);
-            col.addView(en);
-            col.addView(ta);
-            dow.addView(col, new LinearLayout.LayoutParams(0,
+            ta.setSingleLine(true);
+            c.addView(ta);
+            dow.addView(c, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
-        dow.setPadding(0, dp(8), 0, dp(4));
-        box.addView(dow);
+        sheet.addView(dow);
 
         grid = new GridLayout(this);
         grid.setColumnCount(7);
-        box.addView(grid);
-        root.addView(box);
+        sheet.addView(grid);
+
+        // Info strip like the printed sheet's corner boxes:
+        // விரத நாட்கள் ... | சுபமுகூர்த்தம் ... கரிநாள் ...
+        infoBox = new LinearLayout(this);
+        infoBox.setOrientation(LinearLayout.HORIZONTAL);
+        infoBox.setBackgroundColor(Color.parseColor("#FFFEF5"));
+        sheet.addView(infoBox);
+
+        root.addView(sheet);
         root.addView(spacer(12));
     }
 
@@ -400,18 +461,19 @@ public class MainActivity extends Activity {
     }
 
     private void renderMonth() {
-        // Month header is shown in Tamil and English together.
-        monthTitle.setText(bi("\n", L -> Strings.GREG_MONTHS[L][viewMonth1 - 1] + " " + viewYear));
-        // Tamil months spanned by this English month
-        TamilCalendar.TamilDate first = TamilCalendar.convert(viewYear, viewMonth1, 1);
         Calendar cal = Calendar.getInstance(Astro.IST);
         cal.set(viewYear, viewMonth1 - 1, 1);
         int daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
+        TamilCalendar.TamilDate first = TamilCalendar.convert(viewYear, viewMonth1, 1);
         TamilCalendar.TamilDate last = TamilCalendar.convert(viewYear, viewMonth1, daysInMonth);
-        String subText = bi("\n", L -> Strings.TAMIL_MONTHS[L][first.monthIndex] + " " + first.day + " – "
-                + Strings.TAMIL_MONTHS[L][last.monthIndex] + " " + last.day
-                + " • " + Strings.yearName(L, last) + " " + Strings.YEAR_WORD[L]);
-        monthSub.setText(subText);
+
+        headerMonth.setText(Strings.GREG_MONTHS[Strings.EN][viewMonth1 - 1]
+                .toUpperCase(Locale.ENGLISH) + " "
+                + Strings.GREG_MONTHS[Strings.TA][viewMonth1 - 1] + " " + viewYear);
+        headerYear.setText(Strings.SRI[lang] + " " + Strings.yearName(lang, last));
+        String m1 = Strings.TAMIL_MONTHS[lang][first.monthIndex];
+        String m2 = Strings.TAMIL_MONTHS[lang][last.monthIndex];
+        headerTamilMonths.setText(m1.equals(m2) ? m1 : m1 + " - " + m2);
 
         grid.removeAllViews();
         int firstDow = cal.get(Calendar.DAY_OF_WEEK) - 1; // 0=Sun
@@ -419,26 +481,211 @@ public class MainActivity extends Activity {
         int todayY = now.get(Calendar.YEAR), todayM = now.get(Calendar.MONTH) + 1,
                 todayD = now.get(Calendar.DAY_OF_MONTH);
 
-        for (int i = 0; i < firstDow; i++) grid.addView(cell(null, 0, false, false, "", ""));
+        for (int i = 0; i < firstDow; i++) grid.addView(emptyCell());
         for (int d = 1; d <= daysInMonth; d++) {
-            TamilCalendar.TamilDate td = TamilCalendar.convert(viewYear, viewMonth1, d);
             Panchangam.Day pd = Panchangam.compute(viewYear, viewMonth1, d);
             boolean isToday = viewYear == todayY && viewMonth1 == todayM && d == todayD;
             boolean isSel = viewYear == selYear && viewMonth1 == selMonth1 && d == selDay;
-            String marker = "";
-            if (pd.thithiIndex == 15) marker = "🌕";
-            else if (pd.thithiIndex == 30) marker = "🌑";
-            else if (!pd.festivals.isEmpty()) marker = "●";
             final int dayF = d;
-            View c = cell(td, d, isToday, isSel, marker,
-                    Strings.thithiName(lang, pd.thithiIndex));
+            View c = cell(pd, d, isToday, isSel);
             c.setOnClickListener(v -> {
                 selYear = viewYear; selMonth1 = viewMonth1; selDay = dayF;
                 renderMonth(); renderDetail();
             });
             grid.addView(c);
         }
+        int tail = (7 - (firstDow + daysInMonth) % 7) % 7;
+        for (int i = 0; i < tail; i++) grid.addView(emptyCell());
+
+        renderInfoStrip(daysInMonth);
         renderSummary(daysInMonth);
+    }
+
+    /** Corner-box strip: viratha days | subamuhurtham + karinaal dates. */
+    private void renderInfoStrip(int daysInMonth) {
+        infoBox.removeAllViews();
+        StringBuilder viratha = new StringBuilder();
+        StringBuilder suba = new StringBuilder();
+        StringBuilder kari = new StringBuilder();
+        String[] codes = {"EKADASI", "PRADOSHAM", "SASHTI", "SANKATAHARA_CHATURTHI"};
+        for (String code : codes) {
+            StringBuilder dates = new StringBuilder();
+            for (int d = 1; d <= daysInMonth; d++) {
+                Panchangam.Day pd = Panchangam.compute(viewYear, viewMonth1, d);
+                if (pd.festivals.contains(code)) {
+                    if (dates.length() > 0) dates.append(", ");
+                    dates.append(d);
+                }
+            }
+            if (dates.length() > 0) {
+                if (viratha.length() > 0) viratha.append("\n");
+                viratha.append(dates).append(" ").append(shortFestival(code));
+            }
+        }
+        for (int d = 1; d <= daysInMonth; d++) {
+            Panchangam.Day pd = Panchangam.compute(viewYear, viewMonth1, d);
+            if (Panchangam.isSubamuhurtham(pd)) {
+                if (suba.length() > 0) suba.append(", ");
+                suba.append(d);
+            }
+            if (Panchangam.isKarinaal(pd.tamil)) {
+                if (kari.length() > 0) kari.append(", ");
+                kari.append(d);
+            }
+        }
+        infoBox.addView(infoColumn(Strings.VIRATHA_DAYS[lang],
+                viratha.length() == 0 ? "—" : viratha.toString(), DATE_RED));
+        infoBox.addView(infoColumn("♥ " + Strings.SUBAMUHURTHAM[lang],
+                (suba.length() == 0 ? "—" : suba.toString())
+                        + "\n☀ " + Strings.KARINAAL_L[lang] + ": "
+                        + (kari.length() == 0 ? "—" : kari.toString()),
+                Color.parseColor("#8A5A00")));
+    }
+
+    private View infoColumn(String title, String body, int titleColor) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(8), dp(6), dp(8), dp(8));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(Color.parseColor("#FFFEF5"));
+        g.setStroke(1, CELL_BORDER);
+        c.setBackground(g);
+        TextView t = tv(title, 11, titleColor);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        c.addView(t);
+        TextView b = tv(body, 11, Color.parseColor("#333333"));
+        c.addView(b);
+        c.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        return c;
+    }
+
+    /** Festival name without "(approx)" / emoji, for small cell text. */
+    private String shortFestival(String code) {
+        String s = Strings.festival(lang, code);
+        s = s.replace("🌕 ", "").replace("🌑 ", "");
+        int cut = s.indexOf(" (");
+        if (cut > 0) s = s.substring(0, cut);
+        return s;
+    }
+
+    private boolean isMajor(Panchangam.Day pd) {
+        for (String code : MAJOR) if (pd.festivals.contains(code)) return true;
+        return false;
+    }
+
+    /** Best small label for a cell: major festival, else observance. */
+    private String cellLabel(Panchangam.Day pd) {
+        for (String code : MAJOR) {
+            if (pd.festivals.contains(code)) return shortFestival(code);
+        }
+        String[] order = {"AMAVASAI", "POURNAMI", "EKADASI", "PRADOSHAM",
+                "SANKATAHARA_CHATURTHI", "SASHTI", "VINAYAGAR_CHATURTHI",
+                "KIRUTHIGAI", "VISAKAM", "POOSAM", "THIRUVONAM"};
+        for (String code : order) {
+            if (pd.festivals.contains(code)) return shortFestival(code);
+        }
+        return "";
+    }
+
+    private int cellWidth() {
+        return (getResources().getDisplayMetrics().widthPixels - dp(16) - dp(6)) / 7;
+    }
+
+    private View emptyCell() {
+        View c = new View(this);
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = cellWidth();
+        lp.height = dp(88);
+        c.setLayoutParams(lp);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(Color.parseColor("#FFFEF5"));
+        g.setStroke(1, CELL_BORDER);
+        c.setBackground(g);
+        return c;
+    }
+
+    private View cell(Panchangam.Day pd, int englishDay, boolean isToday, boolean isSel) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(3), dp(2), dp(3), dp(2));
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = cellWidth();
+        lp.height = dp(88);
+        c.setLayoutParams(lp);
+
+        GradientDrawable bgd = new GradientDrawable();
+        if (isSel) {
+            bgd.setColor(Color.parseColor("#FFF3B0"));
+            bgd.setStroke(dp(3), SHEET_BLUE);
+        } else if (isToday) {
+            bgd.setColor(Color.parseColor("#FFE9E9"));
+            bgd.setStroke(dp(2), DATE_RED);
+        } else {
+            bgd.setColor(Color.WHITE);
+            bgd.setStroke(1, CELL_BORDER);
+        }
+        c.setBackground(bgd);
+
+        // Top row: thithi small top-left, symbols top-right
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        TextView thithi = tv(Strings.thithiName(lang, pd.thithiIndex), 8,
+                Color.parseColor("#444444"));
+        thithi.setSingleLine(true);
+        thithi.setEllipsize(TextUtils.TruncateAt.END);
+        top.addView(thithi, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        StringBuilder sym = new StringBuilder();
+        if (pd.thithiIndex == 30) sym.append("●");
+        else if (pd.thithiIndex == 15) sym.append("○");
+        else if (pd.thithiIndex == 8 || pd.thithiIndex == 23) sym.append("■");
+        else if (pd.thithiIndex == 9 || pd.thithiIndex == 24) sym.append("▲");
+        if (Panchangam.isKarinaal(pd.tamil)) sym.append("☀");
+        if (Panchangam.isSubamuhurtham(pd)) sym.append("♥");
+        TextView symbols = tv(sym.toString(), 10, SYMBOL_NAVY);
+        symbols.setTypeface(Typeface.DEFAULT_BOLD);
+        top.addView(symbols);
+        c.addView(top);
+
+        // Big English date, purple (red Sunday / holiday)
+        boolean red = pd.weekday == 0 || isMajor(pd);
+        TextView big = tv(String.valueOf(englishDay), 27, red ? DATE_RED : DATE_PURPLE);
+        big.setTypeface(Typeface.DEFAULT_BOLD);
+        big.setGravity(Gravity.CENTER);
+        big.setIncludeFontPadding(false);
+        c.addView(big, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Festival / observance name, small
+        String label = cellLabel(pd);
+        if (label.isEmpty() && Panchangam.isSubamuhurtham(pd)) {
+            label = Strings.SUBAMUHURTHAM[lang];
+            int cut = label.indexOf(" (");
+            if (cut > 0) label = label.substring(0, cut);
+        }
+        TextView fest = tv(label.isEmpty() ? " " : label, 8, Color.parseColor("#8A1F1F"));
+        fest.setGravity(Gravity.CENTER);
+        fest.setMaxLines(2);
+        fest.setEllipsize(TextUtils.TruncateAt.END);
+        fest.setIncludeFontPadding(false);
+        c.addView(fest);
+
+        // Bottom row: Tamil month short left, Tamil date green bottom-right
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setGravity(Gravity.BOTTOM);
+        TextView tm = tv(Strings.TAMIL_MONTHS_SHORT[lang][pd.tamil.monthIndex], 8,
+                Color.parseColor("#666666"));
+        tm.setSingleLine(true);
+        bottom.addView(tm, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView td = tv(String.valueOf(pd.tamil.day), 15, TAMIL_GREEN);
+        td.setTypeface(Typeface.DEFAULT_BOLD);
+        td.setIncludeFontPadding(false);
+        bottom.addView(td);
+        c.addView(bottom);
+        return c;
     }
 
     /** Amavasai / Pournami / Ekadasi / Pradosham dates in displayed month. */
@@ -480,56 +727,6 @@ public class MainActivity extends Activity {
         summaryBox.addView(box);
     }
 
-    private View cell(TamilCalendar.TamilDate td, int englishDay,
-                      boolean isToday, boolean isSel, String marker, String thithi) {
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setGravity(Gravity.CENTER);
-        c.setPadding(dp(2), dp(6), dp(2), dp(6));
-        int w = (getResources().getDisplayMetrics().widthPixels - dp(14) * 2 - dp(18) * 2) / 7;
-        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-        lp.width = w;
-        lp.height = dp(72);
-        lp.setMargins(dp(1), dp(1), dp(1), dp(1));
-        c.setLayoutParams(lp);
-        if (td == null) return c;
-
-        GradientDrawable bgd = new GradientDrawable();
-        bgd.setCornerRadius(dp(12));
-        if (isSel) bgd.setColor(accent);
-        else if (isToday) { bgd.setColor(chipBg); bgd.setStroke(dp(2), accent2); }
-        else bgd.setColor(Color.TRANSPARENT);
-        c.setBackground(bgd);
-
-        int mainColor = isSel ? Color.WHITE : text;
-        int subColor = isSel ? Color.parseColor("#FFEBD2") : sub;
-        // Wall-calendar style: English date (with marker), Tamil date in green,
-        // thithi name underneath.
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER);
-        TextView e = tv(String.valueOf(englishDay), 17, mainColor);
-        e.setTypeface(Typeface.DEFAULT_BOLD);
-        top.addView(e);
-        if (!marker.isEmpty()) {
-            TextView dot = tv(marker, marker.equals("●") ? 7 : 10, isSel ? Color.WHITE : gold);
-            dot.setPadding(dp(2), 0, 0, 0);
-            top.addView(dot);
-        }
-        c.addView(top);
-        TextView t = tv(Strings.TAMIL_MONTHS_SHORT[lang][td.monthIndex] + " " + td.day, 10,
-                isSel ? Color.WHITE : good);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setGravity(Gravity.CENTER);
-        c.addView(t);
-        TextView th = tv(thithi, 8, subColor);
-        th.setGravity(Gravity.CENTER);
-        th.setSingleLine(true);
-        th.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        c.addView(th);
-        return c;
-    }
-
     // ---------- selected day detail ----------
     private void renderDetail() {
         detailBox.removeAllViews();
@@ -547,7 +744,7 @@ public class MainActivity extends Activity {
         }
         for (int L : both) {
             String tamilText = Strings.TAMIL_MONTHS[L][d.tamil.monthIndex] + " " + d.tamil.day
-                    + "  •  " + Strings.yearName(L, d.tamil) + " " + Strings.YEAR_WORD[L];
+                    + "  •  " + Strings.SRI[L] + " " + Strings.yearName(L, d.tamil) + " " + Strings.YEAR_WORD[L];
             TextView tamilLine = tv(tamilText, L == Strings.TA ? 22 : 16, text);
             tamilLine.setTypeface(Typeface.DEFAULT_BOLD);
             head.addView(tamilLine);
@@ -565,6 +762,17 @@ public class MainActivity extends Activity {
             }
             head.addView(chips);
         }
+        LinearLayout extra = new LinearLayout(this);
+        extra.setOrientation(LinearLayout.VERTICAL);
+        extra.setPadding(0, dp(8), 0, 0);
+        if (Panchangam.isSubamuhurtham(d)) {
+            extra.addView(chip("♥ " + bi(" / ", L -> Strings.SUBAMUHURTHAM[L]),
+                    Color.parseColor("#C2185B")));
+        }
+        if (Panchangam.isKarinaal(d.tamil)) {
+            extra.addView(chip("☀ " + bi(" / ", L -> Strings.KARINAAL_L[L]), accent2));
+        }
+        if (extra.getChildCount() > 0) head.addView(extra);
         detailBox.addView(head);
         detailBox.addView(spacer(10));
 
@@ -652,7 +860,6 @@ public class MainActivity extends Activity {
 
     /** 3x3 compass: 8 directions around a centre, soolam red, favourable green. */
     private View compass(String soolam, String favourable) {
-        // Direction indices (Strings.DIRECTIONS order N,NE,E,SE,S,SW,W,NW), -1 = centre
         int[][] dirs = {{7, 0, 1}, {6, -1, 2}, {5, 4, 3}};
         int soolamIdx = Strings.directionIndex(soolam);
         int favIdx = Strings.directionIndex(favourable);
@@ -718,7 +925,8 @@ public class MainActivity extends Activity {
         box.setPadding(dp(18), dp(14), dp(18), dp(14));
         GradientDrawable g = new GradientDrawable();
         g.setColor(card);
-        g.setCornerRadius(dp(20));
+        g.setCornerRadius(dp(16));
+        g.setStroke(1, CELL_BORDER);
         box.setBackground(g);
         box.setElevation(dp(2));
         return box;
@@ -766,10 +974,11 @@ public class MainActivity extends Activity {
     private Button navBtn(String s) {
         Button b = new Button(this);
         b.setText(s);
-        b.setTextSize(18);
-        b.setTextColor(accent);
+        b.setTextSize(24);
+        b.setTextColor(Color.WHITE);
         b.setBackgroundColor(Color.TRANSPARENT);
-        b.setMinWidth(dp(44));
+        b.setMinWidth(dp(36));
+        b.setPadding(0, 0, 0, 0);
         return b;
     }
 }

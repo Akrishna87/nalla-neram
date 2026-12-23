@@ -199,6 +199,39 @@ public final class Panchangam {
         return out;
     }
 
+    /** Karinaal: fixed Tamil-month days printed in wall calendars as
+     *  unsuitable for new beginnings (commonly printed list, 35 days;
+     *  some calendars differ by a day or two). Index = Tamil month. */
+    static final int[][] KARINAAL = {
+        {6, 15}, {7, 16, 17, 24}, {1, 6}, {2, 10, 20}, {2, 9, 28}, {16, 29},
+        {6, 20}, {1, 10, 17}, {6, 9, 11}, {1, 2, 3, 11, 17}, {15, 16, 17}, {6, 15, 19}
+    };
+
+    public static boolean isKarinaal(TamilCalendar.TamilDate td) {
+        for (int d : KARINAAL[td.monthIndex]) if (d == td.day) return true;
+        return false;
+    }
+
+    /** Subamuhurtham day (approximate): the five-element screen printed
+     *  calendars use in simplified form — favourable weekday (not Tue/Sat),
+     *  favourable thithi, one of the 11 marriage nakshatrams, no avoided
+     *  yogam, no Vishti karanam, and not a karinaal. Printed calendars
+     *  apply further rules, so this is a reference marker only. */
+    public static boolean isSubamuhurtham(Day d) {
+        if (d.weekday == 2 || d.weekday == 6) return false;
+        int th = d.thithiIndex > 15 ? d.thithiIndex - 15 : d.thithiIndex;
+        if (!(th == 2 || th == 3 || th == 5 || th == 7 || th == 10 || th == 11 || th == 13))
+            return false;
+        int[] nak = {4, 5, 10, 12, 13, 15, 17, 19, 21, 22, 27};
+        boolean nakOk = false;
+        for (int n : nak) if (n == d.nakshatraIndex) nakOk = true;
+        if (!nakOk) return false;
+        int[] badYogam = {0, 5, 8, 9, 12, 14, 16, 18, 26};
+        for (int y : badYogam) if (y == d.yogamIndex) return false;
+        if (d.karanamIndex == 6) return false; // Vishti
+        return !isKarinaal(d.tamil);
+    }
+
     /** Gowri good periods for the day: list of {startMin, endMin} + names parallel. */
     public static List<int[]> gowriGoodPeriods(Day d, List<String> namesOut) {
         List<int[]> out = new ArrayList<>();
@@ -560,6 +593,13 @@ final class Strings {
         "Kizhamai adippadaiyilaana paarambariya soolam kurippu. "
                 + "Vasthuvil kizhakku, vadakku thirandhu ilaguvaagavum, "
                 + "thenmerku ganamaana nilaiyaana moolaiyaagavum karudhappadugiradhu."};
+    static final String[] SUBAMUHURTHAM = {
+        "Subamuhurtham (approx)", "சுபமுகூர்த்தம் (தோராயமாக)", "Subamuhurtham (thoraayam)"};
+    static final String[] KARINAAL_L = {
+        "Karinaal", "கரிநாள்", "Karinaal"};
+    static final String[] VIRATHA_DAYS = {
+        "Fasting days", "விரத நாட்கள்", "Viratha Naatkal"};
+    static final String[] SRI = {"Sri", "ஸ்ரீ", "Sri"};
     static final String[] YEAR_WORD = {"year", "வருடம்", "varudam"};
     static final String[] FOOTER = {
         "Daily almanac computed approximately for Chennai sunrise • "

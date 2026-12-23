@@ -12,3 +12,12 @@
 - Festivals: rule-based from Tamil month/day + thithi; lunar ones
   approximate. Confirm exact observance with a printed calendar.
 - All computed on-device, offline. No external data fetched.
+- Karinaal: commonly printed 35 fixed Tamil-month days (Chithirai
+  6,15; Vaikasi 7,16,17,24; Aani 1,6; Aadi 2,10,20; Avani 2,9,28;
+  Purattasi 16,29; Aippasi 6,20; Karthigai 1,10,17; Margazhi 6,9,11;
+  Thai 1,2,3,11,17; Maasi 15,16,17; Panguni 6,15,19); lists vary.
+- Subamuhurtham (approx): weekday not Tue/Sat, thithi
+  2/3/5/7/10/11/13 of either paksham, nakshatram in
+  Rohini/Mrigasheersham/Magam/Uthiram/Hastham/Swathi/Anusham/Moolam/
+  Uthiradam/Thiruvonam/Revathi, avoided yogams and Vishti karanam
+  excluded, karinaal excluded. Reference marker only.

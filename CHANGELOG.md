@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.0 — 2026-12-23
+
+- **Traditional Tamil wall-calendar UI** (mahacalendar-style sheet, all
+  shapes/text drawn in code, no copied artwork): blue header band with
+  "DECEMBER டிசம்பர் 2026", ஸ்ரீ year name and Tamil months spanned
+  (கார்த்திகை - மார்கழி); pastel weekday row (SUN ஞாயிறு …, Sunday red);
+  white cells with gold borders, big purple English date (red Sundays
+  and major festivals), green Tamil date bottom-right, thithi small
+  top-left, festival/observance name in the cell, and symbols
+  ● Amavasai, ○ Pournami, ■ Ashtami, ▲ Navami, ☀ karinaal,
+  ♥ subamuhurtham. Corner-box strip under the grid lists viratha days,
+  subamuhurtham dates and karinaal dates for the month, like the
+  printed sheet. Selected day = yellow cell with blue border, today =
+  pink cell with red border.
+- Karinaal days from the commonly printed 35-day Tamil-month list;
+  subamuhurtham days by an approximate five-element screen
+  (weekday/thithi/nakshatram/yogam/karanam, karinaal excluded) —
+  labelled approximate, printed calendars may differ.
+- Selected-day detail panel and monthly summary keep the v1.2
+  Tamil + English together presentation; Settings screen (theme,
+  colour theme, text size, language, version) carried over, with the
+  language selector also kept on the main screen. Sheet stays
+  paper-white/blue in dark mode.
+
 ## 1.2.0 — 2026-12-21
 
 - New **Settings** screen (⚙ in the header): theme (Auto / Light / Dark),

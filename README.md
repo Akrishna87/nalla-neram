@@ -1,13 +1,20 @@
 # Nalla Neram (நல்ல நேரம்)
 
-English monthly calendar app with Tamil dates, daily panchangam,
-nalla neram and vasthu direction — for Android, fully offline.
+Traditional Tamil wall-calendar style app: monthly sheet with Tamil
+dates, daily panchangam, nalla neram and vasthu direction — for
+Android, fully offline.
 
 ## What it shows
 
-- **Monthly calendar** (Sun–Sat English grid): big English date,
-  Tamil month + date in every cell, today highlighted, selected day
-  filled. 🌕 Pournami, 🌑 Amavasai, ● other observances marked in cells.
+- **Wall-calendar sheet** (v2.0): blue header band
+  "DECEMBER டிசம்பர் 2026" with ஸ்ரீ year name + Tamil months spanned,
+  pastel weekday row (SUN ஞாயிறு …, Sunday red), white cells with gold
+  borders, big purple English date (red Sundays/major festivals),
+  green Tamil date bottom-right, thithi small top-left, festival name
+  in the cell, symbols ● Amavasai, ○ Pournami, ■ Ashtami, ▲ Navami,
+  ☀ karinaal, ♥ subamuhurtham, and a corner-box strip listing viratha
+  days / subamuhurtham / karinaal dates for the month. All shapes and
+  text are drawn in code; no copied calendar artwork.
 - **Selected-day panel** under the calendar (no extra navigation):
   - Tamil date: month, day, 60-year cycle year name
     (e.g. Margazhi 5, Parabhava), weekday — in the selected language only
@@ -26,21 +33,23 @@ nalla neram and vasthu direction — for Android, fully offline.
     Pooja, Deepavali, plus Amavasai, Pournami, Ekadasi, Pradosham,
     Sashti, Sankatahara Chaturthi, Ashtami, Navami, Kiruthigai,
     Visakam, Poosam, Thiruvonam
+- **Settings (⚙)**: Auto/Light/Dark theme, four colour themes, text
+  size, language and app version. Detail panel and monthly summary
+  show Tamil and English together.
 - **Monthly summary**: Amavasai / Pournami / Ekadasi / Pradosham /
   Sashti / Sankatahara Chaturthi / Kiruthigai dates for the shown month
-- **Settings (⚙)**: Auto/Light/Dark theme, four colour themes, text size,
-  language and the app version.
-- **Language: தமிழ் / Tanglish / English** — selector in Settings
+- **Language: தமிழ் / Tanglish / English** — selector under the header
   (மொழி). Applies everywhere: month/weekday names, Tamil months and
   60-year year names, thithi, nakshatram, yogam, karanam, gowri,
   festivals/observances, vasthu directions + compass, labels and
   calendar cells. Tanglish is Tamil in English letters
   (e.g. "Nalla Neram", "Rahu Kalam", "Amavasai", "Vadakku").
   Choice is saved on the phone; English is the default. Each mode is
-  single-language, except the selected-day panel (title card, panchangam,
-  nalla neram, avoid times, vasthu) and Important days, which always shows Tamil and English
-  together; clock times there use the English format (AM/PM).
-- Dark mode follows system. Zero permissions, no internet.
+  single-language: no bilingual/mixed labels (clock times included —
+  AM/PM, மு.ப./பி.ப., Kaalai/Maalai).
+- Dark mode follows system for the detail panels; the calendar sheet
+  stays paper-white/blue like a printed wall calendar. Zero
+  permissions, no internet.
 
 ## Accuracy
 
@@ -57,6 +66,11 @@ nalla neram and vasthu direction — for Android, fully offline.
   slightly). Gowri periods are eighths of the Chennai day.
 - Festival dates marked "(approx)" are derived from thithi/Tamil
   month rules; confirm with a printed calendar for exact observance.
+- Karinaal uses the commonly printed 35-day Tamil-month list (some
+  calendars differ by a day or two). Subamuhurtham markers use an
+  approximate five-element screen (favourable weekday, thithi, one of
+  11 marriage nakshatrams, no avoided yogam/Vishti karanam, not
+  karinaal); printed calendars apply further rules.
 
 ## Build
 

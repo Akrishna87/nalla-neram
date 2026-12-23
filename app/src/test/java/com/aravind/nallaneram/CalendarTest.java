@@ -183,6 +183,29 @@ public class CalendarTest {
                         && !hasTamil(Strings.NALLA_NERAM_L[Strings.EN])
                         && Strings.paksha(Strings.EN, 11).equals("Waxing moon"));
 
+        // Wall-calendar markers (v2.0)
+        check("Karinaal Margazhi 6/9/11, not 5",
+                Panchangam.isKarinaal(TamilCalendar.convert(2026, 12, 21))
+                        && !Panchangam.isKarinaal(d2));
+        check("Karinaal list has 35 days", Panchangam.KARINAAL.length == 12
+                && java.util.Arrays.stream(Panchangam.KARINAAL)
+                        .mapToInt(a -> a.length).sum() == 35);
+        boolean subaSane = true;
+        int subaCount = 0;
+        for (int day = 1; day <= 31; day++) {
+            Panchangam.Day pd = Panchangam.compute(2026, 12, day);
+            if (Panchangam.isSubamuhurtham(pd)) {
+                subaCount++;
+                if (pd.weekday == 2 || pd.weekday == 6
+                        || Panchangam.isKarinaal(pd.tamil)) subaSane = false;
+            }
+        }
+        check("Subamuhurtham Dec 2026 sane count", subaSane && subaCount >= 1 && subaCount <= 10);
+        check("Subamuhurtham/Karinaal labels pure",
+                Strings.SUBAMUHURTHAM[Strings.TA].contains("சுபமுகூர்த்தம்")
+                        && !hasTamil(Strings.SUBAMUHURTHAM[Strings.EN])
+                        && !hasLatin(Strings.KARINAAL_L[Strings.TA]));
+
         System.out.println(failures == 0 ? "ALL TESTS PASSED" : failures + " FAILURES");
         if (failures > 0) System.exit(1);
     }
