@@ -476,6 +476,68 @@ public class CalendarTest {
                 && Strings.ENDS[Strings.TANGLISH].equals("mudivu")
                 && !hasLatin(Strings.APPROX_CHENNAI[Strings.TA]));
 
+        // Two observances in one cell + table order (v2.4.1,
+        // Aravind: "cannot see Krithigai and Powrnami details in
+        // the date shell. And in the below table"). Dec 2026:
+        // Kiruthigai 22 Dec shares the cell with Pradosham and
+        // Pournami 24 Dec with Thiruvathirai; both must appear as
+        // the cell's secondary line, and the Important days table
+        // must start Amavasai, Pournami, Kiruthigai, Ekadasi,
+        // Pradosham, Sashti, Chathurthi, Sankatahara.
+        check("Important days table order: Amavasai/Pournami/Kiruthigai first",
+                java.util.Arrays.equals(
+                        java.util.Arrays.copyOf(Panchangam.OBSERVANCE_CODES, 8),
+                        new String[]{"AMAVASAI", "POURNAMI", "KIRUTHIGAI",
+                                "EKADASI", "PRADOSHAM", "SASHTI",
+                                "CHATHURTHI", "SANKATAHARA_CHATURTHI"}));
+        Panchangam.Day dec22 = Panchangam.compute(2026, 12, 22);
+        Panchangam.Day dec24 = Panchangam.compute(2026, 12, 24);
+        Panchangam.Day dec20 = Panchangam.compute(2026, 12, 20);
+        Panchangam.Day dec13 = Panchangam.compute(2026, 12, 13);
+        check("Kiruthigai 22 Dec 2026 in cell data behind Pradosham",
+                dec22.festivals.contains("PRADOSHAM")
+                && dec22.festivals.contains("KIRUTHIGAI")
+                && Panchangam.cellSecondaryCodes(dec22, "PRADOSHAM")
+                        .contains("KIRUTHIGAI"));
+        check("Pournami 24 Dec 2026 in cell data behind Thiruvathirai",
+                dec24.festivals.contains("THIRUVATHIRAI")
+                && dec24.festivals.contains("POURNAMI")
+                && Panchangam.cellSecondaryCodes(dec24, "THIRUVATHIRAI")
+                        .contains("POURNAMI"));
+        check("Ekadasi 20 Dec 2026 secondary behind Vaikunta Ekadasi",
+                Panchangam.cellSecondaryCodes(dec20, "VAIKUNTA_EKADASI")
+                        .contains("EKADASI"));
+        check("Thiruvonam 13 Dec 2026 secondary behind Chathurthi",
+                Panchangam.cellSecondaryCodes(dec13, "CHATHURTHI")
+                        .contains("THIRUVONAM"));
+        // No always-show observance is ever the hidden one: for
+        // every day of 2024-2030, each always-show code present is
+        // either the primary or in the secondary list.
+        boolean neverHidden = true;
+        for (int y = 2024; y <= 2030 && neverHidden; y++) {
+            for (int m = 1; m <= 12 && neverHidden; m++) {
+                int dim = java.time.YearMonth.of(y, m).lengthOfMonth();
+                for (int dd = 1; dd <= dim; dd++) {
+                    Panchangam.Day pd = Panchangam.compute(y, m, dd);
+                    for (String code : Panchangam.CELL_ALWAYS_SHOW_CODES) {
+                        if (!pd.festivals.contains(code)) continue;
+                        // Simulate the worst primary: some other code.
+                        String other = pd.festivals.get(0).equals(code)
+                                && pd.festivals.size() > 1
+                                ? pd.festivals.get(1) : pd.festivals.get(0);
+                        if (!other.equals(code)
+                                && !Panchangam.cellSecondaryCodes(pd, other)
+                                        .contains(code)) {
+                            neverHidden = false;
+                        }
+                    }
+                }
+            }
+        }
+        check("Amavasai/Pournami/Kiruthigai/Ekadasi/Pradosham/Sashti/"
+                + "Chathurthi/Sankatahara never hidden in cell 2024-2030",
+                neverHidden);
+
 
         // Full-screen day detail page data (v2.4.0): thithi, nakshatram,
         // yogam and karanam spans contain Chennai sunrise that day,

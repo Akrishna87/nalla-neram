@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.4.1 — 2026-12-23
+
+- **Kiruthigai / Pournami visible in the date cell (Aravind:
+  "cannot see Krithigai and Powrnami details in the date shell.
+  And in the below table")**: a cell showed only one
+  festival/observance, so Kiruthigai on 22 Dec 2026 was hidden
+  behind Pradosham and Pournami on 24 Dec behind Thiruvathirai.
+  Cells now show a second observance as a small bold symbol +
+  label line under the primary picture (★ Kiruthigai,
+  ○ Pournami, ● Amavasai, ■ Ashtami, ▲ Navami), like the
+  printed sheet. Amavasai, Pournami, Kiruthigai, Ekadasi,
+  Pradosham, Sashti, Chathurthi and Sankatahara Chaturthi are
+  never hidden behind another day's picture (e.g. Ekadasi also
+  shows behind Vaikunta Ekadasi on 20 Dec 2026).
+- **Important days table order**: Amavasai, Pournami,
+  Kiruthigai, Ekadasi, Pradosham, Sashti, Chathurthi,
+  Sankatahara first, so Kiruthigai and Pournami are at the top
+  of the table below the sheet. The full-screen day detail page
+  lists every festival/observance of the tapped day.
+- Dec 2026 dates (Chennai sunrise, approx): Kiruthigai
+  22 Dec, Pournami 24 Dec (starts 23 Dec, ends 24 Dec morning).
+- Unit tests: Dec 2026 Kiruthigai/Pournami present in cell data
+  as the secondary line, Important days table order, and no
+  always-show observance hidden on any day of 2024–2030.
+
 ## 2.4.0 — 2026-12-23
 
 - **Full-screen day detail page (Aravind's request)**: tapping any

@@ -351,14 +351,42 @@ public final class Panchangam {
         return toTarget > 0 && toTarget < step;
     }
 
-    /** Monthly observances listed first in Important days (v2.3.1):
-     *  every one present in the month is listed, Kiruthigai and
-     *  Pournami included, then the month's other festivals. */
+    /** Monthly observances listed first in Important days, in this
+     *  exact order (v2.4.1, Aravind: Kiruthigai/Pournami must be
+     *  visible at the top of the table below, not below the fold):
+     *  Amavasai, Pournami, Kiruthigai, Ekadasi, Pradosham, Sashti,
+     *  Chathurthi, Sankatahara, then the other observances, then
+     *  the month's other festivals. */
     public static final String[] OBSERVANCE_CODES = {
         "AMAVASAI", "POURNAMI", "KIRUTHIGAI", "EKADASI", "PRADOSHAM",
         "SASHTI", "CHATHURTHI", "SANKATAHARA_CHATURTHI", "ASHTAMI",
         "NAVAMI", "VISAKAM", "POOSAM", "THIRUVONAM", "CHANDRA_DARISANAM"
     };
+
+    /** Observances that must never be hidden in a date cell just
+     *  because another festival/observance won the big picture that
+     *  day (v2.4.1: Kiruthigai on 22 Dec 2026 was hidden behind
+     *  Pradosham and Pournami on 24 Dec behind Thiruvathirai). */
+    public static final String[] CELL_ALWAYS_SHOW_CODES = {
+        "AMAVASAI", "POURNAMI", "KIRUTHIGAI", "EKADASI", "PRADOSHAM",
+        "SASHTI", "CHATHURTHI", "SANKATAHARA_CHATURTHI"
+    };
+
+    /** Secondary observances for a date cell: every observance on
+     *  the day other than the primary picture code, in Important
+     *  days order (always-show codes first). The cell draws these
+     *  as a small symbol + label line under the primary picture,
+     *  so a day can show two (or more) observances like the
+     *  printed sheet instead of hiding all but one. */
+    public static List<String> cellSecondaryCodes(Day d, String primaryCode) {
+        List<String> out = new ArrayList<>();
+        for (String code : OBSERVANCE_CODES) {
+            if (!code.equals(primaryCode) && d.festivals.contains(code)) {
+                out.add(code);
+            }
+        }
+        return out;
+    }
 
     /** Approx start/end (epoch millis, IST) of the thithi or
      *  nakshatra behind an observance code on this date, computed

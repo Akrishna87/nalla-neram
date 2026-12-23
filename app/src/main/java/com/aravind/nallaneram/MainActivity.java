@@ -692,6 +692,21 @@ public class MainActivity extends Activity {
         return null;
     }
 
+    /** Small printed-sheet symbol for a secondary observance line
+     *  in a cell (v2.4.1): ○ Pournami, ★ Kiruthigai, ● Amavasai,
+     *  ■ Ashtami, ▲ Navami, else the festival's symbol. */
+    private String secondarySymbol(String code) {
+        switch (code) {
+            case "AMAVASAI": return "\u25CF";
+            case "POURNAMI": return "\u25CB";
+            case "KIRUTHIGAI": return "\u2605";
+            case "ASHTAMI": return "\u25A0";
+            case "NAVAMI": return "\u25B2";
+            case "CHANDRA_DARISANAM": return "\uD83C\uDF19";
+            default: return Strings.festivalIcon(code);
+        }
+    }
+
     private int cellWidth() {
         return (getResources().getDisplayMetrics().widthPixels - dp(16) - dp(6)) / 7;
     }
@@ -808,13 +823,42 @@ public class MainActivity extends Activity {
                 c.addView(bigIcon, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             }
+            // Secondary observances (v2.4.1, Aravind: "cannot see
+            // Krithigai and Powrnami in the date shell"): when the
+            // day has another observance besides the primary
+            // picture — Kiruthigai behind Pradosham (22 Dec 2026),
+            // Pournami behind Thiruvathirai (24 Dec), Ekadasi
+            // behind Vaikunta Ekadasi (20 Dec) — show it as a
+            // small symbol + label line under the primary label
+            // instead of hiding it. Amavasai/Pournami/Kiruthigai/
+            // Ekadasi/Pradosham/Sashti/Chathurthi/Sankatahara are
+            // never hidden this way.
+            List<String> secondary =
+                    Panchangam.cellSecondaryCodes(pd, festCode);
             TextView fest = tv(label, 8, Color.parseColor("#8A1F1F"));
             fest.setTextSize(8);
             fest.setGravity(Gravity.CENTER);
-            fest.setMaxLines(2);
+            fest.setMaxLines(secondary.isEmpty() ? 2 : 1);
             fest.setEllipsize(TextUtils.TruncateAt.END);
             fest.setIncludeFontPadding(false);
             c.addView(fest);
+            if (!secondary.isEmpty()) {
+                StringBuilder sb = new StringBuilder();
+                for (String code : secondary) {
+                    if (sb.length() > 0) sb.append("  ");
+                    sb.append(secondarySymbol(code)).append(" ")
+                            .append(shortFestival(code));
+                }
+                TextView second = tv(sb.toString(), 8, SYMBOL_NAVY);
+                second.setTextSize(8);
+                second.setTypeface(Typeface.DEFAULT_BOLD);
+                second.setGravity(Gravity.CENTER);
+                second.setMaxLines(2);
+                second.setEllipsize(TextUtils.TruncateAt.END);
+                second.setIncludeFontPadding(false);
+                second.setContentDescription(sb.toString());
+                c.addView(second);
+            }
         } else {
             TextView big = tv(String.valueOf(englishDay), 34, dateColor);
             big.setTextSize(34);
