@@ -10,7 +10,8 @@ Android, fully offline.
   "DECEMBER டிசம்பர் 2026" with ஸ்ரீ year name + Tamil months spanned,
   pastel weekday row (SUN ஞாயிறு …, Sunday red), white cells with gold
   borders, big purple English date (red Sundays/major festivals),
-  green Tamil date bottom-right, thithi small top-left, festival name
+  green Tamil date bottom-right, thithi small top-left, festival
+  picture (emoji icon, e.g. 🎄 Christmas, 🪔 Karthigai Deepam) + name
   in the cell, symbols ● Amavasai, ○ Pournami, ■ Ashtami, ▲ Navami,
   ☀ karinaal, ♥ subamuhurtham, and a corner-box strip listing viratha
   days / subamuhurtham / karinaal dates for the month. All shapes and
@@ -27,12 +28,17 @@ Android, fully offline.
   - **Vasthu direction for the day**: favourable direction, soolam
     (direction to avoid travel), parigaram, and an 8-direction compass
     (green ✓ favourable, red ✗ soolam)
-  - Festivals/observances: Pongal, Tamil New Year, Aadi Perukku,
-    Vaikunta Ekadasi, Karthigai Deepam, Panguni Uthiram, Maha Shivaratri,
-    Vinayagar Chaturthi, Krishna Jayanthi, Navaratri, Saraswati/Ayudha
-    Pooja, Deepavali, plus Amavasai, Pournami, Ekadasi, Pradosham,
-    Sashti, Sankatahara Chaturthi, Ashtami, Navami, Kiruthigai,
-    Visakam, Poosam, Thiruvonam
+  - Festivals/observances: Christmas, New Year, Republic/Independence
+    Day, Gandhi Jayanti, Children's Day, Easter, Good Friday,
+    Ramzan, Bakrid, Muharram, Milad-un-Nabi (Islamic, approx),
+    Mahavir Jayanti, Paryushana, Samvatsari, Jain Diwali (Jain, approx),
+    Bhogi, Pongal, Maattu/Kaanum Pongal, Tamil New Year, Aadi Perukku,
+    Thai Poosam, Vaikunta Ekadasi, Karthigai Deepam, Panguni Uthiram,
+    Maha Shivaratri, Vinayagar Chaturthi, Krishna Jayanthi, Navaratri,
+    Saraswati/Ayudha Pooja, Deepavali, plus Amavasai, Pournami, Ekadasi,
+    Pradosham, Sashti, Sankatahara Chaturthi, Ashtami, Navami,
+    Kiruthigai, Visakam, Poosam, Thiruvonam — each with a small emoji
+    picture in the calendar cell, like the printed sheet
 - **Settings (⚙)**: Auto/Light/Dark theme, four colour themes, text
   size, language and app version. Detail panel and monthly summary
   show Tamil and English together.
@@ -66,6 +72,10 @@ Android, fully offline.
   slightly). Gowri periods are eighths of the Chennai day.
 - Festival dates marked "(approx)" are derived from thithi/Tamil
   month rules; confirm with a printed calendar for exact observance.
+  Islamic dates use the tabular Islamic calendar adjusted for India
+  observance (moon sighting can shift them by a day); Jain dates are
+  lunar approximations (sangh calendars can differ by a day). Easter /
+  Good Friday use the exact Gregorian computus.
 - Karinaal uses the commonly printed 35-day Tamil-month list (some
   calendars differ by a day or two). Subamuhurtham markers use an
   approximate five-element screen (favourable weekday, thithi, one of

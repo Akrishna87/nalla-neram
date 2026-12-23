@@ -11,6 +11,16 @@
   Tamil wall calendars / panchangam references; calendars vary slightly.
 - Festivals: rule-based from Tamil month/day + thithi; lunar ones
   approximate. Confirm exact observance with a printed calendar.
+  Fixed Gregorian days (Christmas 25 Dec, national days) are exact;
+  Easter/Good Friday use the Gregorian computus. Islamic festivals
+  (Ramzan, Bakrid, Muharram, Islamic New Year, Milad-un-Nabi) use the
+  tabular Islamic calendar, with Ramzan/Bakrid/Milad shifted one day
+  to match India observance (2026: 21 Mar / 28 May / 26 Jun Muharram);
+  moon sighting can shift them. Jain festivals (Mahavir Jayanti =
+  Chaitra Shukla Trayodashi, Paryushana/Samvatsari around Bhadrapada
+  Shukla Chaturthi, Jain Diwali on Deepavali) are thithi-window
+  approximations. Cell pictures are emoji from the phone font, not
+  copied calendar artwork.
 - All computed on-device, offline. No external data fetched.
 - Karinaal: commonly printed 35 fixed Tamil-month days (Chithirai
   6,15; Vaikasi 7,16,17,24; Aani 1,6; Aadi 2,10,20; Avani 2,9,28;

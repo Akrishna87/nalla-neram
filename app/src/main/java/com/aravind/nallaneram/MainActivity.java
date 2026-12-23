@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Nalla Neram v2.0.2 — traditional Tamil wall-calendar look: blue header
+ * Nalla Neram v2.1.0 — traditional Tamil wall-calendar look: blue header
  * band (English + Tamil month, Tamil year name, Tamil months spanned),
  * pastel weekday row, white cells with gold borders, big purple English
  * date (red Sundays/holidays), green Tamil date bottom-right, thithi
@@ -82,12 +82,20 @@ public class MainActivity extends Activity {
         Color.parseColor("#E8F1F8")};
     private static final String[] DOW_EN = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
     /** Festival codes that make the big date red (holidays/major days). */
+    /** In cell-label priority order (first match wins the cell). */
     private static final String[] MAJOR = {
-        "TAMIL_NEW_YEAR", "PONGAL", "MAATTU_PONGAL", "KAANUM_PONGAL",
-        "AADI_PERUKKU", "VAIKUNTA_EKADASI", "KARTHIGAI_DEEPAM",
+        "CHRISTMAS", "PONGAL", "BHOGI", "MAATTU_PONGAL", "KAANUM_PONGAL",
+        "TAMIL_NEW_YEAR", "DEEPAVALI", "NEW_YEAR", "REPUBLIC_DAY",
+        "INDEPENDENCE_DAY", "GANDHI_JAYANTI", "RAMZAN", "BAKRID", "MUHARRAM",
+        "GOOD_FRIDAY", "EASTER", "MAHAVIR_JAYANTI", "PARYUSHANA", "SAMVATSARI",
+        "AADI_PERUKKU", "VAIKUNTA_EKADASI", "KARTHIGAI_DEEPAM", "THAI_POOSAM",
         "PANGUNI_UTHIRAM", "MAHA_SHIVARATRI", "VINAYAGAR_CHATURTHI_FEST",
         "KRISHNA_JAYANTHI", "NAVARATRI", "SARASWATI_POOJA", "AYUDHA_POOJA",
-        "DEEPAVALI"};
+        "MAY_DAY", "CHILDRENS_DAY", "TEACHERS_DAY", "ISLAMIC_NEW_YEAR",
+        "MILAD_UN_NABI", "JAIN_DIWALI", "AKSHAYA_TRITIYA", "GURU_POURNAMI",
+        "AADI_AMAVASAI", "THIRUVATHIRAI", "HANUMAN_JAYANTHI", "KANDA_SASHTI",
+        "MAASI_MAGAM", "RAMA_NAVAMI", "BUDDHA_POURNAMI", "AVANI_AVITTAM",
+        "ONAM"};
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -585,18 +593,18 @@ public class MainActivity extends Activity {
         return false;
     }
 
-    /** Best small label for a cell: major festival, else observance. */
-    private String cellLabel(Panchangam.Day pd) {
+    /** Best festival code for a cell: major festival, else observance. */
+    private String cellFestivalCode(Panchangam.Day pd) {
         for (String code : MAJOR) {
-            if (pd.festivals.contains(code)) return shortFestival(code);
+            if (pd.festivals.contains(code)) return code;
         }
         String[] order = {"AMAVASAI", "POURNAMI", "EKADASI", "PRADOSHAM",
                 "SANKATAHARA_CHATURTHI", "SASHTI", "VINAYAGAR_CHATURTHI",
                 "KIRUTHIGAI", "VISAKAM", "POOSAM", "THIRUVONAM"};
         for (String code : order) {
-            if (pd.festivals.contains(code)) return shortFestival(code);
+            if (pd.festivals.contains(code)) return code;
         }
-        return "";
+        return null;
     }
 
     private int cellWidth() {
@@ -668,19 +676,36 @@ public class MainActivity extends Activity {
         c.addView(big, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // Festival / observance name, small
-        String label = cellLabel(pd);
+        // Festival picture + name, like the printed sheet: a small
+        // emoji icon (🎄 Christmas, 🪔 Karthigai Deepam, 🌾 Pongal,
+        // ☪ Ramzan, 🪷 Mahavir Jayanti ...) beside the name.
+        String festCode = cellFestivalCode(pd);
+        String label = festCode == null ? "" : shortFestival(festCode);
+        String icon = festCode == null ? "" : Strings.festivalIcon(festCode);
         if (label.isEmpty() && Panchangam.isSubamuhurtham(pd)) {
             label = Strings.SUBAMUHURTHAM[lang];
             int cut = label.indexOf(" (");
             if (cut > 0) label = label.substring(0, cut);
+            icon = "♥";
+        }
+        LinearLayout festRow = new LinearLayout(this);
+        festRow.setOrientation(LinearLayout.HORIZONTAL);
+        festRow.setGravity(Gravity.CENTER);
+        if (!icon.isEmpty()) {
+            TextView iconView = tv(icon, 13, Color.parseColor("#8A1F1F"));
+            iconView.setTextSize(13);
+            iconView.setIncludeFontPadding(false);
+            iconView.setPadding(0, 0, dp(2), 0);
+            festRow.addView(iconView);
         }
         TextView fest = tv(label.isEmpty() ? " " : label, 8, Color.parseColor("#8A1F1F"));
         fest.setGravity(Gravity.CENTER);
         fest.setMaxLines(2);
         fest.setEllipsize(TextUtils.TruncateAt.END);
         fest.setIncludeFontPadding(false);
-        c.addView(fest);
+        festRow.addView(fest, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        c.addView(festRow);
 
         // Bottom row: Tamil month short left, Tamil date green bottom-right
         LinearLayout bottom = new LinearLayout(this);
@@ -769,7 +794,8 @@ public class MainActivity extends Activity {
             chips.setOrientation(LinearLayout.VERTICAL);
             chips.setPadding(0, dp(8), 0, 0);
             for (String f : d.festivals) {
-                chips.addView(chip("★ " + bi(" / ", L -> Strings.festival(L, f)), gold));
+                chips.addView(chip(Strings.festivalIcon(f) + " "
+                        + bi(" / ", L -> Strings.festival(L, f)), gold));
             }
             head.addView(chips);
         }

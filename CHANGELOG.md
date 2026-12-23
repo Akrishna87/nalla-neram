@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.1.0 — 2026-12-23
+
+- **Festival pictures in calendar cells**, like the printed sheet: a
+  small emoji icon beside the festival name (🎄 Christmas, 🪔 Karthigai
+  Deepam, 🌾 Pongal, 🐂 Maattu Pongal, 🐘 Vinayagar Chaturthi,
+  🔱 Maha Shivaratri, 🎆 Deepavali, 🇮🇳 Republic/Independence Day,
+  ☪ Ramzan/Bakrid/Muharram, 🪷 Mahavir Jayanti, 🙏 Paryushana …).
+  Emoji from the phone font; no copied artwork. Detail-panel festival
+  chips show the same icon.
+- **Missing festivals added**: Christmas (25 Dec), New Year, Republic
+  Day, May Day, Independence Day, Teachers Day, Gandhi Jayanti,
+  Children's Day, Easter + Good Friday (Gregorian computus), Bhogi
+  (day before Pongal), Thai Poosam, Guru Pournami, Aadi Amavasai,
+  Thiruvathirai, Hanuman Jayanthi, Kanda Sashti, Maasi Magam,
+  Rama Navami, Buddha Pournami, Avani Avittam, Onam, Akshaya Tritiya.
+- **Islamic festivals (approx)**: Ramzan/Eid-ul-Fitr, Bakrid/Eid-ul-Adha,
+  Muharram, Islamic New Year, Milad-un-Nabi from the tabular Islamic
+  calendar adjusted for India observance (2026: Ramzan 21 Mar,
+  Bakrid 28 May, Muharram 26 Jun); moon sighting can shift by a day.
+- **Jain festivals (approx)**: Mahavir Jayanti, Paryushana begins,
+  Samvatsari, Jain Diwali/Mahavir Nirvana (on Deepavali); sangh
+  calendars can differ by a day.
+
 ## 2.0.2 — 2026-12-23
 
 - Header clipping fixed properly: the blue band no longer uses

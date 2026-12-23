@@ -247,6 +247,60 @@ public class CalendarTest {
         }
         check("Weekday Tamil names fit cell at 9sp", weekdayFit);
 
+        // Festival coverage + cell icons (v2.1.0)
+        check("Christmas 25 Dec 2026", Panchangam.compute(2026, 12, 25)
+                .festivals.contains("CHRISTMAS"));
+        check("Christmas icon is tree", Strings.festivalIcon("CHRISTMAS")
+                .equals("\uD83C\uDF84"));
+        check("New Year / Republic / Independence / Gandhi / Children",
+                Panchangam.compute(2027, 1, 1).festivals.contains("NEW_YEAR")
+                && Panchangam.compute(2027, 1, 26).festivals.contains("REPUBLIC_DAY")
+                && Panchangam.compute(2026, 8, 15).festivals.contains("INDEPENDENCE_DAY")
+                && Panchangam.compute(2026, 10, 2).festivals.contains("GANDHI_JAYANTI")
+                && Panchangam.compute(2026, 11, 14).festivals.contains("CHILDRENS_DAY"));
+        check("Bhogi day before Pongal 2026 (13 Jan)",
+                Panchangam.compute(2026, 1, 13).festivals.contains("BHOGI")
+                && Panchangam.compute(2026, 1, 14).festivals.contains("PONGAL"));
+        check("Easter 5 Apr 2026, Good Friday 3 Apr 2026",
+                Panchangam.compute(2026, 4, 5).festivals.contains("EASTER")
+                && Panchangam.compute(2026, 4, 3).festivals.contains("GOOD_FRIDAY"));
+        // India approx Islamic dates 2026 (tabular + 1 day):
+        // Ramzan 21 Mar, Bakrid 28 May, Muharram 26 Jun.
+        check("Ramzan/Bakrid/Muharram 2026 India approx",
+                Panchangam.compute(2026, 3, 21).festivals.contains("RAMZAN")
+                && Panchangam.compute(2026, 5, 28).festivals.contains("BAKRID")
+                && Panchangam.compute(2026, 6, 26).festivals.contains("MUHARRAM"));
+        check("Mahavir Jayanti 31 Mar 2026, Paryushana 8 Sep, Samvatsari 15 Sep",
+                Panchangam.compute(2026, 3, 31).festivals.contains("MAHAVIR_JAYANTI")
+                && Panchangam.compute(2026, 9, 8).festivals.contains("PARYUSHANA")
+                && Panchangam.compute(2026, 9, 15).festivals.contains("SAMVATSARI"));
+        boolean iconsOk = Strings.FESTIVAL_ICONS.length == Strings.FESTIVAL_CODES.length;
+        for (String code : Strings.FESTIVAL_CODES) {
+            String icon = Strings.festivalIcon(code);
+            if (icon == null || icon.isEmpty()) iconsOk = false;
+        }
+        check("Every festival code has a cell icon", iconsOk);
+        // Exactly one Christmas / Mahavir / Samvatsari per year 2024-2030
+        boolean onceOk = true;
+        for (int y = 2024; y <= 2030; y++) {
+            int xmas = 0, mahavir = 0, samvatsari = 0, ramzan = 0;
+            for (int m = 1; m <= 12; m++) {
+                java.util.Calendar c = java.util.Calendar.getInstance();
+                c.set(y, m - 1, 1);
+                int dim = c.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+                for (int dd = 1; dd <= dim; dd++) {
+                    Panchangam.Day pd = Panchangam.compute(y, m, dd);
+                    if (pd.festivals.contains("CHRISTMAS")) xmas++;
+                    if (pd.festivals.contains("MAHAVIR_JAYANTI")) mahavir++;
+                    if (pd.festivals.contains("SAMVATSARI")) samvatsari++;
+                    if (pd.festivals.contains("RAMZAN")) ramzan++;
+                }
+            }
+            if (xmas != 1 || mahavir > 1 || samvatsari > 1 || ramzan < 1 || ramzan > 2)
+                onceOk = false;
+        }
+        check("Christmas once/yr, Jain days at most once 2024-2030", onceOk);
+
         System.out.println(failures == 0 ? "ALL TESTS PASSED" : failures + " FAILURES");
         if (failures > 0) System.exit(1);
     }

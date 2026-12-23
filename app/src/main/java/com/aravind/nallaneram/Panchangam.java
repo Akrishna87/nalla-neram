@@ -168,21 +168,83 @@ public final class Panchangam {
     static List<String> festivals(Day d) {
         List<String> out = new ArrayList<>();
         int tm = d.tamil.monthIndex, td = d.tamil.day, th = d.thithiIndex;
+        int gm = d.month1, gd = d.dayOfMonth;
+        // Fixed Gregorian days printed on Tamil wall calendars.
+        if (gm == 12 && gd == 25) out.add("CHRISTMAS");
+        if (gm == 1 && gd == 1) out.add("NEW_YEAR");
+        if (gm == 1 && gd == 26) out.add("REPUBLIC_DAY");
+        if (gm == 5 && gd == 1) out.add("MAY_DAY");
+        if (gm == 8 && gd == 15) out.add("INDEPENDENCE_DAY");
+        if (gm == 9 && gd == 5) out.add("TEACHERS_DAY");
+        if (gm == 10 && gd == 2) out.add("GANDHI_JAYANTI");
+        if (gm == 11 && gd == 14) out.add("CHILDRENS_DAY");
+        // Easter / Good Friday by the Gregorian computus (exact rule).
+        int[] easter = easterSunday(d.year);
+        if (gm == easter[0] && gd == easter[1]) out.add("EASTER");
+        Calendar gf = Calendar.getInstance(Astro.IST);
+        gf.set(d.year, easter[0] - 1, easter[1], 12, 0, 0);
+        gf.add(Calendar.DAY_OF_MONTH, -2);
+        if (gm == gf.get(Calendar.MONTH) + 1 && gd == gf.get(Calendar.DAY_OF_MONTH))
+            out.add("GOOD_FRIDAY");
+        // Ramzan (Eid al-Fitr), Bakrid (Eid al-Adha), Muharram (Ashura),
+        // Islamic New Year and Milad-un-Nabi by the tabular Islamic
+        // calendar, shifted one day for India (crescent sighting here is
+        // usually a day after the tabular/Gulf date; e.g. 2026 India
+        // holidays: Ramzan 21 Mar, Bakrid 28 May, Muharram 26 Jun).
+        // Moon sighting can still shift these by a day: "(approx)".
+        Calendar prevDay = Calendar.getInstance(Astro.IST);
+        prevDay.set(d.year, gm - 1, gd, 12, 0, 0);
+        prevDay.add(Calendar.DAY_OF_MONTH, -1);
+        int[] hijri = hijriDate(prevDay.get(Calendar.YEAR),
+                prevDay.get(Calendar.MONTH) + 1, prevDay.get(Calendar.DAY_OF_MONTH));
+        if (hijri[1] == 10 && hijri[2] == 1) out.add("RAMZAN");
+        if (hijri[1] == 12 && hijri[2] == 10) out.add("BAKRID");
+        if (hijri[1] == 3 && hijri[2] == 12) out.add("MILAD_UN_NABI");
+        // Muharram / Islamic New Year tabular dates already match the
+        // India observance in 2026 (17 / 26 Jun), so no shift for these.
+        int[] hijriToday = hijriDate(d.year, gm, gd);
+        if (hijriToday[1] == 1 && hijriToday[2] == 10) out.add("MUHARRAM");
+        if (hijriToday[1] == 1 && hijriToday[2] == 1) out.add("ISLAMIC_NEW_YEAR");
+        // Tamil festivals.
         if (tm == 0 && td == 1) out.add("TAMIL_NEW_YEAR");
+        if (isBhogi(d)) out.add("BHOGI");
         if (tm == 9 && td == 1) out.add("PONGAL");
         if (tm == 9 && td == 2) out.add("MAATTU_PONGAL");
         if (tm == 9 && td == 3) out.add("KAANUM_PONGAL");
+        if (tm == 9 && th == 15) out.add("THAI_POOSAM");
         if (tm == 3 && td == 18) out.add("AADI_PERUKKU");
+        if (tm == 3 && th == 15) out.add("GURU_POURNAMI");
+        if (tm == 3 && th == 30) out.add("AADI_AMAVASAI");
         if (tm == 8 && th == 11) out.add("VAIKUNTA_EKADASI");
+        if (tm == 8 && d.nakshatraIndex == 6) out.add("THIRUVATHIRAI");
+        if (tm == 8 && th == 30) out.add("HANUMAN_JAYANTHI");
         if (tm == 7 && th == 15) out.add("KARTHIGAI_DEEPAM");
+        if (tm == 6 && th == 6) out.add("KANDA_SASHTI");
         if (tm == 11 && th == 15) out.add("PANGUNI_UTHIRAM");
+        if (tm == 10 && th == 15) out.add("MAASI_MAGAM");
         if (tm == 10 && th == 29) out.add("MAHA_SHIVARATRI");
+        if (tm == 0 && th == 9) out.add("RAMA_NAVAMI");
+        if (tm == 1 && th == 15) out.add("BUDDHA_POURNAMI");
+        if (tm == 4 && th == 15) out.add("AVANI_AVITTAM");
+        if (tm == 4 && d.nakshatraIndex == 22) out.add("ONAM");
         if (tm == 4 && th == 4) out.add("VINAYAGAR_CHATURTHI_FEST");
         if (tm == 4 && th == 23) out.add("KRISHNA_JAYANTHI");
         if (tm == 5 && th == 1) out.add("NAVARATRI");
         if (tm == 5 && th == 9) out.add("SARASWATI_POOJA");
         if (tm == 5 && th == 10) out.add("AYUDHA_POOJA");
         if (tm == 6 && th == 29) out.add("DEEPAVALI");
+        // Jain festivals (lunar; sangh calendars can differ by a day,
+        // hence "(approx)"). Mahavir Jayanti = Chaitra Shukla Trayodashi
+        // (31 Mar 2026, 19 Apr 2027): Trayodashi in the late-Mar to
+        // late-Apr window. Paryushana (Shvetambara) runs 8 days ending
+        // Samvatsari = Bhadrapada Shukla Chaturthi (8-15 Sep 2026,
+        // 28 Aug-4 Sep 2027). Jain Diwali (Mahavir Nirvana) falls on
+        // Deepavali itself.
+        if (th == 13 && inWindow(gm, gd, 3, 28, 4, 22)) out.add("MAHAVIR_JAYANTI");
+        if (th == 27 && inWindow(gm, gd, 8, 15, 9, 14)) out.add("PARYUSHANA");
+        if (th == 4 && inWindow(gm, gd, 8, 25, 9, 18)) out.add("SAMVATSARI");
+        if (tm == 6 && th == 29) out.add("JAIN_DIWALI");
+        if (th == 3 && inWindow(gm, gd, 4, 15, 5, 10)) out.add("AKSHAYA_TRITIYA");
         if (th == 11 || th == 26) out.add("EKADASI");
         if (th == 13 || th == 28) out.add("PRADOSHAM");
         if (th == 15) out.add("POURNAMI");
@@ -197,6 +259,58 @@ public final class Panchangam {
         if (d.nakshatraIndex == 8) out.add("POOSAM");
         if (d.nakshatraIndex == 22) out.add("THIRUVONAM");
         return out;
+    }
+
+    /** Gregorian date inside an inclusive month/day window (same year). */
+    static boolean inWindow(int month1, int day, int fromM, int fromD, int toM, int toD) {
+        int v = month1 * 100 + day;
+        return v >= fromM * 100 + fromD && v <= toM * 100 + toD;
+    }
+
+    /** Bhogi is the day before Thai Pongal (Thai 1). */
+    static boolean isBhogi(Day d) {
+        Calendar next = Calendar.getInstance(Astro.IST);
+        next.set(d.year, d.month1 - 1, d.dayOfMonth, 12, 0, 0);
+        next.add(Calendar.DAY_OF_MONTH, 1);
+        TamilCalendar.TamilDate t = TamilCalendar.convert(
+                next.get(Calendar.YEAR), next.get(Calendar.MONTH) + 1,
+                next.get(Calendar.DAY_OF_MONTH));
+        return t.monthIndex == 9 && t.day == 1;
+    }
+
+    /** Western Easter Sunday {month, day} by the Gregorian computus. */
+    static int[] easterSunday(int year) {
+        int a = year % 19, b = year / 100, c = year % 100;
+        int d = b / 4, e = b % 4, f = (b + 8) / 25, g = (b - f + 1) / 3;
+        int h = (19 * a + b - d - g + 15) % 30;
+        int i = c / 4, k = c % 4;
+        int l = (32 + 2 * e + 2 * i - h - k) % 7;
+        int m = (a + 11 * h + 22 * l) / 451;
+        int month = (h + l - 7 * m + 114) / 31;
+        int day = (h + l - 7 * m + 114) % 31 + 1;
+        return new int[]{month, day};
+    }
+
+    /** Tabular (civil) Islamic date {year, month, day} for a Gregorian
+     *  date. Arithmetic calendar: Eid observance by moon sighting may
+     *  differ by a day, hence "(approx)" in the display names. */
+    static int[] hijriDate(int year, int month1, int dayOfMonth) {
+        int a = (14 - month1) / 12;
+        int y = year + 4800 - a;
+        int m = month1 + 12 * a - 3;
+        int jdn = dayOfMonth + (153 * m + 2) / 5 + 365 * y + y / 4
+                - y / 100 + y / 400 - 32045;
+        int jd = jdn - 1948440 + 10632;
+        int n = (jd - 1) / 10631;
+        jd = jd - 10631 * n + 354;
+        int j = ((10985 - jd) / 5316) * ((50 * jd) / 17719)
+                + (jd / 5670) * ((43 * jd) / 15238);
+        jd = jd - ((30 - j) / 15) * ((17719 * j) / 50)
+                - (j / 16) * ((15238 * j) / 43) + 29;
+        int hMonth = (24 * jd) / 709;
+        int hDay = jd - (709 * hMonth) / 24;
+        int hYear = 30 * n + j - 30;
+        return new int[]{hYear, hMonth, hDay};
     }
 
     /** Karinaal: fixed Tamil-month days printed in wall calendars as
@@ -477,43 +591,106 @@ final class Strings {
 
     // ---- Festivals / observances ----
     static final String[] FESTIVAL_CODES = {
-        "TAMIL_NEW_YEAR", "PONGAL", "MAATTU_PONGAL", "KAANUM_PONGAL", "AADI_PERUKKU",
-        "VAIKUNTA_EKADASI", "KARTHIGAI_DEEPAM", "PANGUNI_UTHIRAM", "MAHA_SHIVARATRI",
-        "VINAYAGAR_CHATURTHI_FEST", "KRISHNA_JAYANTHI", "NAVARATRI", "SARASWATI_POOJA",
-        "AYUDHA_POOJA", "DEEPAVALI", "EKADASI", "PRADOSHAM", "POURNAMI", "AMAVASAI",
-        "SASHTI", "VINAYAGAR_CHATURTHI", "SANKATAHARA_CHATURTHI", "ASHTAMI", "NAVAMI",
-        "KIRUTHIGAI", "VISAKAM", "POOSAM", "THIRUVONAM",
+        "CHRISTMAS", "NEW_YEAR", "REPUBLIC_DAY", "MAY_DAY", "INDEPENDENCE_DAY",
+        "TEACHERS_DAY", "GANDHI_JAYANTI", "CHILDRENS_DAY", "EASTER", "GOOD_FRIDAY",
+        "RAMZAN", "BAKRID", "MUHARRAM", "ISLAMIC_NEW_YEAR", "MILAD_UN_NABI",
+        "TAMIL_NEW_YEAR", "BHOGI", "PONGAL", "MAATTU_PONGAL", "KAANUM_PONGAL",
+        "THAI_POOSAM", "AADI_PERUKKU", "GURU_POURNAMI", "AADI_AMAVASAI",
+        "VAIKUNTA_EKADASI", "THIRUVATHIRAI", "HANUMAN_JAYANTHI",
+        "KARTHIGAI_DEEPAM", "KANDA_SASHTI", "PANGUNI_UTHIRAM", "MAASI_MAGAM",
+        "MAHA_SHIVARATRI", "RAMA_NAVAMI", "BUDDHA_POURNAMI", "AVANI_AVITTAM",
+        "ONAM", "VINAYAGAR_CHATURTHI_FEST", "KRISHNA_JAYANTHI", "NAVARATRI",
+        "SARASWATI_POOJA", "AYUDHA_POOJA", "DEEPAVALI", "MAHAVIR_JAYANTI",
+        "PARYUSHANA", "SAMVATSARI", "JAIN_DIWALI", "AKSHAYA_TRITIYA",
+        "EKADASI", "PRADOSHAM",
+        "POURNAMI", "AMAVASAI", "SASHTI", "VINAYAGAR_CHATURTHI",
+        "SANKATAHARA_CHATURTHI", "ASHTAMI", "NAVAMI", "KIRUTHIGAI", "VISAKAM",
+        "POOSAM", "THIRUVONAM",
+    };
+    /** Small picture for the calendar cell, like the printed sheet's
+     *  festival image. Emoji drawn by the phone font; no copied artwork.
+     *  Parallel to FESTIVAL_CODES. */
+    static final String[] FESTIVAL_ICONS = {
+        "\uD83C\uDF84", "\uD83C\uDF89", "\uD83C\uDDEE\uD83C\uDDF3",
+        "\u270A", "\uD83C\uDDEE\uD83C\uDDF3", "\uD83D\uDCDA",
+        "\uD83D\uDD4A\uFE0F", "\uD83E\uDDD2", "\uD83E\uDD5A", "\u271D\uFE0F",
+        "\u262A\uFE0F", "\u262A\uFE0F", "\u262A\uFE0F", "\u262A\uFE0F", "\u262A\uFE0F",
+        "\uD83C\uDF3F", "\uD83D\uDD25", "\uD83C\uDF3E", "\uD83D\uDC02",
+        "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67",
+        "\uD83C\uDFFA", "\uD83C\uDF0A", "\uD83D\uDE4F", "\uD83C\uDF11",
+        "\uD83D\uDEAA", "\uD83D\uDD7A", "\uD83D\uDC12",
+        "\uD83E\uDE94", "\uD83D\uDD31", "\uD83D\uDC8D", "\uD83C\uDF15",
+        "\uD83D\uDD31", "\uD83C\uDFF9", "\u2638\uFE0F", "\uD83E\uDDF5",
+        "\uD83C\uDF3A", "\uD83D\uDC18", "\uD83E\uDDAA", "\uD83D\uDD31",
+        "\uD83D\uDCDA", "\uD83C\uDFFA", "\uD83C\uDF86",
+        "\uD83E\uDEB7", "\uD83D\uDE4F", "\uD83E\uDD32", "\uD83E\uDE94",
+        "\uD83E\uDE99", "\uD83D\uDD49\uFE0F",
+        "\uD83D\uDC02", "\uD83C\uDF15", "\uD83C\uDF11", "\uD83D\uDD31",
+        "\uD83D\uDC18", "\uD83D\uDC18", "\u25A0", "\u25B2", "\u2B50",
+        "\uD83E\uDD9A", "\uD83C\uDF15", "\u2B50",
     };
     /** [code index][language] */
     static final String[][] FESTIVALS = {
-        {"Tamil New Year", "தமிழ்ப் புத்தாண்டு (சித்திரை 1)", "Tamil Puthandu"},
-        {"Pongal", "பொங்கல் (தை 1)", "Pongal"},
-        {"Maattu Pongal", "மாட்டுப் பொங்கல்", "Maattu Pongal"},
-        {"Kaanum Pongal", "காணும் பொங்கல்", "Kaanum Pongal"},
-        {"Aadi Perukku", "ஆடிப் பெருக்கு", "Aadi Perukku"},
-        {"Vaikunta Ekadasi", "வைகுண்ட ஏகாதசி", "Vaikunta Ekadasi"},
-        {"Karthigai Deepam (approx)", "கார்த்திகை தீபம் (தோராயமாக)", "Karthigai Deepam (thoraayam)"},
-        {"Panguni Uthiram (approx)", "பங்குனி உத்திரம் (தோராயமாக)", "Panguni Uthiram (thoraayam)"},
-        {"Maha Shivaratri (approx)", "மகா சிவராத்திரி (தோராயமாக)", "Maha Shivaratri (thoraayam)"},
-        {"Vinayagar Chaturthi (approx)", "விநாயகர் சதுர்த்தி (தோராயமாக)", "Vinayagar Chaturthi (thoraayam)"},
-        {"Krishna Jayanthi (approx)", "கிருஷ்ண ஜெயந்தி (தோராயமாக)", "Krishna Jayanthi (thoraayam)"},
-        {"Navaratri begins (approx)", "நவராத்திரி தொடக்கம் (தோராயமாக)", "Navaratri thodakkam (thoraayam)"},
-        {"Saraswati Pooja (approx)", "சரஸ்வதி பூஜை (தோராயமாக)", "Saraswati Poojai (thoraayam)"},
-        {"Ayudha Pooja / Vijayadasami (approx)", "ஆயுத பூஜை / விஜயதசமி (தோராயமாக)", "Ayudha Poojai / Vijayadasami (thoraayam)"},
-        {"Deepavali (approx)", "தீபாவளி (தோராயமாக)", "Deepavali (thoraayam)"},
-        {"Ekadasi", "ஏகாதசி", "Ekadasi"},
-        {"Pradosham", "பிரதோஷம்", "Pradosham"},
-        {"🌕 Pournami (full moon)", "🌕 பௌர்ணமி", "🌕 Pournami"},
-        {"🌑 Amavasai (new moon)", "🌑 அமாவாசை", "🌑 Amavasai"},
-        {"Sashti", "சஷ்டி", "Sashti"},
-        {"Vinayagar Chaturthi", "விநாயகர் சதுர்த்தி", "Vinayagar Chaturthi"},
-        {"Sankatahara Chaturthi", "சங்கடஹர சதுர்த்தி", "Sangatahara Chaturthi"},
-        {"Ashtami", "அஷ்டமி", "Ashtami"},
-        {"Navami", "நவமி", "Navami"},
-        {"Kiruthigai", "கிருத்திகை", "Kiruthigai"},
-        {"Visakam", "விசாகம்", "Visakam"},
-        {"Poosam", "பூசம்", "Poosam"},
-        {"Thiruvonam", "திருவோணம்", "Thiruvonam"},
+        {"Christmas", "\u0B95\u0BBF\u0BB1\u0BBF\u0BB8\u0BCD\u0BA4\u0BC1\u0BAE\u0BB8\u0BCD", "Kiristhumas"},
+        {"New Year", "\u0B86\u0B99\u0BCD\u0B95\u0BBF\u0BB2\u0BAA\u0BCD \u0BAA\u0BC1\u0BA4\u0BCD\u0BA4\u0BBE\u0BA3\u0BCD\u0B9F\u0BC1", "Aangila Puthandu"},
+        {"Republic Day", "\u0B95\u0BC1\u0B9F\u0BBF\u0BAF\u0BB0\u0B9A\u0BC1 \u0BA8\u0BBE\u0BB3\u0BCD", "Kudiyarasu Naal"},
+        {"May Day", "\u0BAE\u0BC7 \u0BA8\u0BBE\u0BB3\u0BCD", "May Naal"},
+        {"Independence Day", "\u0B9A\u0BC1\u0BA4\u0BA8\u0BCD\u0BA4\u0BBF\u0BB0 \u0BA8\u0BBE\u0BB3\u0BCD", "Suthanthira Naal"},
+        {"Teachers Day", "\u0B86\u0B9A\u0BBF\u0BB0\u0BBF\u0BAF\u0BB0\u0BCD \u0BA8\u0BBE\u0BB3\u0BCD", "Aasiriyar Naal"},
+        {"Gandhi Jayanti", "\u0B95\u0BBE\u0BA8\u0BCD\u0BA4\u0BBF \u0B9C\u0BC6\u0BAF\u0BA8\u0BCD\u0BA4\u0BBF", "Gandhi Jayanthi"},
+        {"Children's Day", "\u0B95\u0BC1\u0BB4\u0BA8\u0BCD\u0BA4\u0BC8\u0B95\u0BB3\u0BCD \u0BA8\u0BBE\u0BB3\u0BCD", "Kuzhanthaigal Naal"},
+        {"Easter", "\u0B88\u0BB8\u0BCD\u0B9F\u0BB0\u0BCD", "Easter"},
+        {"Good Friday", "\u0BAA\u0BC1\u0BA9\u0BBF\u0BA4 \u0BB5\u0BC6\u0BB3\u0BCD\u0BB3\u0BBF", "Punitha Velli"},
+        {"Ramzan (approx)", "\u0BB0\u0BAE\u0BCD\u0B9C\u0BBE\u0BA9\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Ramzan (thoraayam)"},
+        {"Bakrid (approx)", "\u0BAA\u0B95\u0BCD\u0BB0\u0BC0\u0BA4\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Bakrid (thoraayam)"},
+        {"Muharram (approx)", "\u0BAE\u0BC1\u0B95\u0BB0\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Muharram (thoraayam)"},
+        {"Islamic New Year (approx)", "\u0B87\u0BB8\u0BCD\u0BB2\u0BBE\u0BAE\u0BBF\u0BAF\u0BAA\u0BCD \u0BAA\u0BC1\u0BA4\u0BCD\u0BA4\u0BBE\u0BA3\u0BCD\u0B9F\u0BC1 (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Islamiya Puthandu (thoraayam)"},
+        {"Milad-un-Nabi (approx)", "\u0BAE\u0BC0\u0BB2\u0BBE\u0BA4\u0BC1 \u0BA8\u0BAA\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Meeladhu Nabi (thoraayam)"},
+        {"Tamil New Year", "\u0BA4\u0BAE\u0BBF\u0BB4\u0BCD\u0BAA\u0BCD \u0BAA\u0BC1\u0BA4\u0BCD\u0BA4\u0BBE\u0BA3\u0BCD\u0B9F\u0BC1 (\u0B9A\u0BBF\u0BA4\u0BCD\u0BA4\u0BBF\u0BB0\u0BC8 1)", "Tamil Puthandu"},
+        {"Bhogi", "\u0BAA\u0BCB\u0B95\u0BBF", "Bhogi"},
+        {"Pongal", "\u0BAA\u0BCA\u0B99\u0BCD\u0B95\u0BB2\u0BCD (\u0BA4\u0BC8 1)", "Pongal"},
+        {"Maattu Pongal", "\u0BAE\u0BBE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAA\u0BCD \u0BAA\u0BCA\u0B99\u0BCD\u0B95\u0BB2\u0BCD", "Maattu Pongal"},
+        {"Kaanum Pongal", "\u0B95\u0BBE\u0BA3\u0BC1\u0BAE\u0BCD \u0BAA\u0BCA\u0B99\u0BCD\u0B95\u0BB2\u0BCD", "Kaanum Pongal"},
+        {"Thai Poosam (approx)", "\u0BA4\u0BC8\u0BAA\u0BCD\u0BAA\u0BC2\u0B9A\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Thai Poosam (thoraayam)"},
+        {"Aadi Perukku", "\u0B86\u0B9F\u0BBF\u0BAA\u0BCD \u0BAA\u0BC6\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1", "Aadi Perukku"},
+        {"Guru Pournami (approx)", "\u0B95\u0BC1\u0BB0\u0BC1 \u0BAA\u0B8C\u0BB0\u0BCD\u0BA3\u0BAE\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Guru Pournami (thoraayam)"},
+        {"Aadi Amavasai", "\u0B86\u0B9F\u0BBF \u0B85\u0BAE\u0BBE\u0BB5\u0BBE\u0B9A\u0BC8", "Aadi Amavasai"},
+        {"Vaikunta Ekadasi", "\u0BB5\u0BC8\u0B95\u0BC1\u0BA3\u0BCD\u0B9F \u0B8F\u0B95\u0BBE\u0BA4\u0B9A\u0BBF", "Vaikunta Ekadasi"},
+        {"Thiruvathirai (approx)", "\u0BA4\u0BBF\u0BB0\u0BC1\u0BB5\u0BBE\u0BA4\u0BBF\u0BB0\u0BC8 (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Thiruvathirai (thoraayam)"},
+        {"Hanuman Jayanthi (approx)", "\u0B85\u0BA9\u0BC1\u0BAE\u0BA9\u0BCD \u0B9C\u0BC6\u0BAF\u0BA8\u0BCD\u0BA4\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Hanuman Jayanthi (thoraayam)"},
+        {"Karthigai Deepam (approx)", "\u0B95\u0BBE\u0BB0\u0BCD\u0BA4\u0BCD\u0BA4\u0BBF\u0B95\u0BC8 \u0BA4\u0BC0\u0BAA\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Karthigai Deepam (thoraayam)"},
+        {"Kanda Sashti (approx)", "\u0B95\u0BA8\u0BCD\u0BA4 \u0B9A\u0BB7\u0BCD\u0B9F\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Kanda Sashti (thoraayam)"},
+        {"Panguni Uthiram (approx)", "\u0BAA\u0B99\u0BCD\u0B95\u0BC1\u0BA9\u0BBF \u0B89\u0BA4\u0BCD\u0BA4\u0BBF\u0BB0\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Panguni Uthiram (thoraayam)"},
+        {"Maasi Magam (approx)", "\u0BAE\u0BBE\u0B9A\u0BBF \u0BAE\u0B95\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Maasi Magam (thoraayam)"},
+        {"Maha Shivaratri (approx)", "\u0BAE\u0B95\u0BBE \u0B9A\u0BBF\u0BB5\u0BB0\u0BBE\u0BA4\u0BCD\u0BA4\u0BBF\u0BB0\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Maha Shivaratri (thoraayam)"},
+        {"Rama Navami (approx)", "\u0BB0\u0BBE\u0BAE \u0BA8\u0BB5\u0BAE\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Rama Navami (thoraayam)"},
+        {"Buddha Pournami (approx)", "\u0BAA\u0BC1\u0BA4\u0BCD\u0BA4 \u0BAA\u0B8C\u0BB0\u0BCD\u0BA3\u0BAE\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Buddha Pournami (thoraayam)"},
+        {"Avani Avittam (approx)", "\u0B86\u0BB5\u0BA3\u0BBF \u0B85\u0BB5\u0BBF\u0B9F\u0BCD\u0B9F\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Avani Avittam (thoraayam)"},
+        {"Onam (approx)", "\u0B93\u0BA3\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Onam (thoraayam)"},
+        {"Vinayagar Chaturthi (approx)", "\u0BB5\u0BBF\u0BA8\u0BBE\u0BAF\u0B95\u0BB0\u0BCD \u0B9A\u0BA4\u0BC1\u0BB0\u0BCD\u0BA4\u0BCD\u0BA4\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Vinayagar Chaturthi (thoraayam)"},
+        {"Krishna Jayanthi (approx)", "\u0B95\u0BBF\u0BB0\u0BC1\u0BB7\u0BCD\u0BA3 \u0B9C\u0BC6\u0BAF\u0BA8\u0BCD\u0BA4\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Krishna Jayanthi (thoraayam)"},
+        {"Navaratri begins (approx)", "\u0BA8\u0BB5\u0BB0\u0BBE\u0BA4\u0BCD\u0BA4\u0BBF\u0BB0\u0BBF \u0BA4\u0BCA\u0B9F\u0B95\u0BCD\u0B95\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Navaratri thodakkam (thoraayam)"},
+        {"Saraswati Pooja (approx)", "\u0B9A\u0BB0\u0BB8\u0BCD\u0BB5\u0BA4\u0BBF \u0BAA\u0BC2\u0B9C\u0BC8 (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Saraswati Poojai (thoraayam)"},
+        {"Ayudha Pooja / Vijayadasami (approx)", "\u0B86\u0BAF\u0BC1\u0BA4 \u0BAA\u0BC2\u0B9C\u0BC8 / \u0BB5\u0BBF\u0B9C\u0BAF\u0BA4\u0B9A\u0BAE\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Ayudha Poojai / Vijayadasami (thoraayam)"},
+        {"Deepavali (approx)", "\u0BA4\u0BC0\u0BAA\u0BBE\u0BB5\u0BB3\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Deepavali (thoraayam)"},
+        {"Mahavir Jayanti (approx)", "\u0BAE\u0B95\u0BBE\u0BB5\u0BC0\u0BB0\u0BB0\u0BCD \u0B9C\u0BC6\u0BAF\u0BA8\u0BCD\u0BA4\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Mahavirar Jayanthi (thoraayam)"},
+        {"Paryushana begins (approx)", "\u0BAA\u0BB0\u0BCD\u0BAF\u0BC2\u0B37\u0BA3\u0BAE\u0BCD \u0BA4\u0BCA\u0B9F\u0B95\u0BCD\u0B95\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Paryushanam thodakkam (thoraayam)"},
+        {"Samvatsari (approx)", "\u0B9A\u0BAE\u0BCD\u0BB5\u0BA4\u0BCD\u0B9A\u0BB0\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Samvatsari (thoraayam)"},
+        {"Jain Diwali / Mahavir Nirvana (approx)", "\u0B9C\u0BC8\u0BA9\u0BCD \u0BA4\u0BC0\u0BAA\u0BBE\u0BB5\u0BB3\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Jain Deepavali (thoraayam)"},
+        {"Akshaya Tritiya (approx)", "\u0B85\u0B9F\u0BCD\u0B9A\u0BAF \u0BA4\u0BBF\u0BB0\u0BC1\u0BA4\u0BBF\u0BAF\u0BC8 (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Atchaya Thiruthiyai (thoraayam)"},
+        {"Ekadasi", "\u0B8F\u0B95\u0BBE\u0BA4\u0B9A\u0BBF", "Ekadasi"},
+        {"Pradosham", "\u0BAA\u0BBF\u0BB0\u0BA4\u0BCB\u0B83\u0BB7\u0BAE\u0BCD", "Pradosham"},
+        {"\uD83C\uDF15 Pournami (full moon)", "\uD83C\uDF15 \u0BAA\u0B8C\u0BB0\u0BCD\u0BA3\u0BAE\u0BBF", "\uD83C\uDF15 Pournami"},
+        {"\uD83C\uDF11 Amavasai (new moon)", "\uD83C\uDF11 \u0B85\u0BAE\u0BBE\u0BB5\u0BBE\u0B9A\u0BC8", "\uD83C\uDF11 Amavasai"},
+        {"Sashti", "\u0B9A\u0BB7\u0BCD\u0B9F\u0BBF", "Sashti"},
+        {"Vinayagar Chaturthi", "\u0BB5\u0BBF\u0BA8\u0BBE\u0BAF\u0B95\u0BB0\u0BCD \u0B9A\u0BA4\u0BC1\u0BB0\u0BCD\u0BA4\u0BCD\u0BA4\u0BBF", "Vinayagar Chaturthi"},
+        {"Sankatahara Chaturthi", "\u0B9A\u0B99\u0BCD\u0B95\u0B9F\u0BB9\u0BB0 \u0B9A\u0BA4\u0BC1\u0BB0\u0BCD\u0BA4\u0BCD\u0BA4\u0BBF", "Sangatahara Chaturthi"},
+        {"Ashtami", "\u0B85\u0BB7\u0BCD\u0B9F\u0BAE\u0BBF", "Ashtami"},
+        {"Navami", "\u0BA8\u0BB5\u0BAE\u0BBF", "Navami"},
+        {"Kiruthigai", "\u0B95\u0BBF\u0BB0\u0BC1\u0BA4\u0BCD\u0BA4\u0BBF\u0B95\u0BC8", "Kiruthigai"},
+        {"Visakam", "\u0BB5\u0BBF\u0B9A\u0BBE\u0B95\u0BAE\u0BCD", "Visakam"},
+        {"Poosam", "\u0BAA\u0BC2\u0B9A\u0BAE\u0BCD", "Poosam"},
+        {"Thiruvonam", "\u0BA4\u0BBF\u0BB0\u0BC1\u0BB5\u0BCB\u0BA3\u0BAE\u0BCD", "Thiruvonam"},
     };
 
     static String festival(int lang, String code) {
@@ -521,6 +698,13 @@ final class Strings {
             if (FESTIVAL_CODES[i].equals(code)) return FESTIVALS[i][lang];
         }
         return code;
+    }
+
+    static String festivalIcon(String code) {
+        for (int i = 0; i < FESTIVAL_CODES.length; i++) {
+            if (FESTIVAL_CODES[i].equals(code)) return FESTIVAL_ICONS[i];
+        }
+        return "\u2B50";
     }
 
     // ---- UI labels, indexed [language] ----
