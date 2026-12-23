@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Nalla Neram v2.3.0 — traditional Tamil wall-calendar look: blue header
+ * Nalla Neram v2.3.1 — traditional Tamil wall-calendar look: blue header
  * band (English + Tamil month, Tamil year name, Tamil months spanned),
  * pastel weekday row, white cells with gold borders, big purple English
  * date (red Sundays/holidays), green Tamil date bottom-right, thithi
@@ -831,47 +831,109 @@ public class MainActivity extends Activity {
         return c;
     }
 
-    /** Amavasai / Pournami / Ekadasi / Pradosham dates in displayed month. */
+    /** Important days: EVERY observance present in the month
+     *  (Amavasai, Pournami, Kiruthigai, Ekadasi, Pradosham, Sashti,
+     *  Chathurthi, Sankatahara, Ashtami, Navami, Visakam, Poosam,
+     *  Thiruvonam, Chandra Darisanam) and then the month's other
+     *  festivals, each with its dates (v2.3.1, Aravind: Kiruthigai
+     *  and Pournami were not labelled below like Amavasai). When a
+     *  thithi/nakshatra spans two dates (e.g. Amavasai 8 and 9 Dec
+     *  2026) both dates are listed together with the approximate
+     *  starting and ending date/time for Chennai. */
     private void renderSummary(int daysInMonth) {
         if (summaryBox == null) return;
         summaryBox.removeAllViews();
         LinearLayout box = cardBox();
         // Shown in Tamil and English together, like the day panel.
-        box.addView(sectionTitle(bi("\n", L -> Strings.IMPORTANT_DAYS[L] + " — "
+        box.addView(sectionTitle(bi("\n", L -> Strings.IMPORTANT_DAYS[L] + " \u2014 "
                 + Strings.GREG_MONTHS[L][viewMonth1 - 1] + " " + viewYear)));
-        String[] codes = {"AMAVASAI", "POURNAMI", "EKADASI", "PRADOSHAM",
-                "SASHTI", "CHATHURTHI", "SANKATAHARA_CHATURTHI", "KIRUTHIGAI"};
-        int[] thithis = {30, 15, 11, 13, 6, 4, 19, -3};
-        for (int i = 0; i < codes.length; i++) {
-            final List<int[]> hits = new ArrayList<>(); // {day, weekday}
+        Panchangam.Day[] month = new Panchangam.Day[daysInMonth + 1];
+        for (int d = 1; d <= daysInMonth; d++) {
+            month[d] = Panchangam.compute(viewYear, viewMonth1, d);
+        }
+        List<String> codes = new ArrayList<>();
+        for (String code : Panchangam.OBSERVANCE_CODES) codes.add(code);
+        for (String code : Strings.FESTIVAL_CODES) {
+            if (!codes.contains(code)) codes.add(code);
+        }
+        for (String code : codes) {
+            // Group the month's dates by observance span, so a thithi
+            // covering two sunrises is one entry naming both dates.
+            List<List<Integer>> entryDays = new ArrayList<>();
+            List<long[]> entrySpans = new ArrayList<>();
             for (int d = 1; d <= daysInMonth; d++) {
-                Panchangam.Day pd = Panchangam.compute(viewYear, viewMonth1, d);
-                boolean hit;
-                if (codes[i].equals("EKADASI")) hit = pd.thithiIndex == 11 || pd.thithiIndex == 26;
-                else if (codes[i].equals("PRADOSHAM")) hit = pd.thithiIndex == 13 || pd.thithiIndex == 28;
-                else if (codes[i].equals("SASHTI")) hit = pd.thithiIndex == 6 || pd.thithiIndex == 21;
-                // Monthly Chathurthi only; the Avani annual festival is
-                // Vinayagar Chaturthi and is not listed here.
-                else if (codes[i].equals("CHATHURTHI"))
-                    hit = pd.festivals.contains("CHATHURTHI");
-                else if (thithis[i] < 0) hit = pd.nakshatraIndex == -thithis[i];
-                else hit = pd.thithiIndex == thithis[i];
-                if (hit) hits.add(new int[]{d, pd.weekday});
-            }
-            final String code = codes[i];
-            String value = hits.isEmpty() ? "—" : bi("\n", L -> {
-                StringBuilder dates = new StringBuilder();
-                for (int[] h : hits) {
-                    if (dates.length() > 0) dates.append(", ");
-                    dates.append(h[0]).append(" ")
-                            .append(Strings.GREG_MONTHS_SHORT[L][viewMonth1 - 1])
-                            .append(" (").append(Strings.WEEKDAYS_SHORT[L][h[1]]).append(")");
+                if (!month[d].festivals.contains(code)) continue;
+                long[] span = Panchangam.observanceSpan(code, month[d]);
+                int found = -1;
+                if (span != null) {
+                    for (int i = 0; i < entrySpans.size(); i++) {
+                        long[] e = entrySpans.get(i);
+                        if (e != null && Math.abs(e[0] - span[0]) < 3600000L) {
+                            found = i;
+                            break;
+                        }
+                    }
                 }
-                return dates.toString();
+                if (found >= 0) {
+                    entryDays.get(found).add(d);
+                } else {
+                    List<Integer> days = new ArrayList<>();
+                    days.add(d);
+                    entryDays.add(days);
+                    entrySpans.add(span);
+                }
+            }
+            if (entryDays.isEmpty()) continue;
+            String value = bi("\n", L -> {
+                StringBuilder out = new StringBuilder();
+                for (int i = 0; i < entryDays.size(); i++) {
+                    if (out.length() > 0) out.append("\n");
+                    List<Integer> days = entryDays.get(i);
+                    for (int j = 0; j < days.size(); j++) {
+                        if (j > 0) out.append(", ");
+                        int d = days.get(j);
+                        out.append(d).append(" ")
+                                .append(Strings.GREG_MONTHS_SHORT[L][viewMonth1 - 1])
+                                .append(" (")
+                                .append(Strings.WEEKDAYS_SHORT[L][month[d].weekday])
+                                .append(")");
+                    }
+                    long[] span = entrySpans.get(i);
+                    if (span != null && spanSpansTwoDates(span)) {
+                        out.append("\n  ").append(spanText(L, span));
+                    }
+                }
+                return out.toString();
             });
             box.addView(kv(bi("\n", L -> Strings.festival(L, code)), value));
         }
         summaryBox.addView(box);
+    }
+
+    private boolean spanSpansTwoDates(long[] span) {
+        Calendar a = Calendar.getInstance(Astro.IST);
+        a.setTimeInMillis(span[0]);
+        Calendar b = Calendar.getInstance(Astro.IST);
+        b.setTimeInMillis(span[1]);
+        return a.get(Calendar.YEAR) != b.get(Calendar.YEAR)
+                || a.get(Calendar.DAY_OF_YEAR) != b.get(Calendar.DAY_OF_YEAR);
+    }
+
+    /** "starts 8 Dec 5:12 AM \u2013 ends 9 Dec 7:40 AM (approx, Chennai)"
+     *  in the given language; clock digits stay English-style. */
+    private String spanText(int lang, long[] span) {
+        return Strings.STARTS[lang] + " " + spanWhen(lang, span[0])
+                + " \u2013 " + Strings.ENDS[lang] + " " + spanWhen(lang, span[1])
+                + " (" + Strings.APPROX_CHENNAI[lang] + ")";
+    }
+
+    private String spanWhen(int lang, long millis) {
+        Calendar c = Calendar.getInstance(Astro.IST);
+        c.setTimeInMillis(millis);
+        int minutes = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+        return c.get(Calendar.DAY_OF_MONTH) + " "
+                + Strings.GREG_MONTHS_SHORT[lang][c.get(Calendar.MONTH)]
+                + " " + Panchangam.fmtTime(Strings.EN, minutes);
     }
 
     // ---------- selected day detail ----------
@@ -905,8 +967,17 @@ public class MainActivity extends Activity {
             chips.setOrientation(LinearLayout.VERTICAL);
             chips.setPadding(0, dp(8), 0, 0);
             for (String f : d.festivals) {
-                chips.addView(chip(Strings.festivalIcon(f) + " "
-                        + bi(" / ", L -> Strings.festival(L, f)), gold));
+                // Tapping any date names its observance here, with the
+                // thithi/nakshatra start and end when it has a span
+                // (both dates of a two-day Amavasai/Pournami/Kiruthigai
+                // show the same span, v2.3.1).
+                String label = Strings.festivalIcon(f) + " "
+                        + bi(" / ", L -> Strings.festival(L, f));
+                long[] span = Panchangam.observanceSpan(f, d);
+                if (span != null) {
+                    label += "\n" + bi("\n", L -> spanText(L, span));
+                }
+                chips.addView(chip(label, gold));
             }
             head.addView(chips);
         }

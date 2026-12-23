@@ -149,7 +149,8 @@ public class CalendarTest {
             Strings.AVOID, Strings.RAHU, Strings.YAMA, Strings.KULIGAI, Strings.VASTHU,
             Strings.FAVOURABLE, Strings.SOOLAM_L, Strings.PARIGARAM_L,
             Strings.PARIGARAM_NOTE, Strings.VASTHU_NOTE, Strings.YEAR_WORD,
-            Strings.FOOTER, Strings.AMAVASAI};
+            Strings.FOOTER, Strings.AMAVASAI, Strings.STARTS,
+            Strings.ENDS, Strings.APPROX_CHENNAI};
         for (int lang = 0; lang < 3; lang++) {
             for (String[][] table : allTables) {
                 for (String v : table[lang]) {
@@ -394,6 +395,83 @@ public class CalendarTest {
         check("Subamuhurtham text icon is lamp, cell is drawn Hindu couple",
                 Strings.SUBAMUHURTHAM_ICON.equals("\uD83E\uDE94")
                 && Strings.SUBAMUHURTHAM_CELL_ICON.equals("\uD83E\uDE94"));
+
+        // Observance labels + spans (v2.3.1, Aravind voice notes):
+        // Kiruthigai/Pournami labelled below like Amavasai, and a
+        // thithi spanning two dates shows start/end on both dates.
+        java.util.List<String> obsCodes = java.util.Arrays.asList(
+                Panchangam.OBSERVANCE_CODES);
+        check("Important days list includes Kiruthigai/Pournami/all observances",
+                obsCodes.containsAll(java.util.Arrays.asList(
+                        "AMAVASAI", "POURNAMI", "KIRUTHIGAI", "EKADASI",
+                        "PRADOSHAM", "SASHTI", "CHATHURTHI",
+                        "SANKATAHARA_CHATURTHI", "ASHTAMI", "NAVAMI",
+                        "VISAKAM", "POOSAM", "THIRUVONAM",
+                        "CHANDRA_DARISANAM")));
+        boolean decObs = true;
+        for (String code : Panchangam.OBSERVANCE_CODES) {
+            boolean seen = false;
+            for (int dd = 1; dd <= 31; dd++) {
+                Panchangam.Day pd = Panchangam.compute(2026, 12, dd);
+                if (pd.festivals.contains(code)) {
+                    seen = true;
+                    if (Panchangam.observanceSpan(code, pd) == null) decObs = false;
+                }
+            }
+            if (!seen) decObs = false;
+        }
+        check("Every observance appears in Dec 2026 with a span", decObs);
+        Panchangam.Day ama8 = Panchangam.compute(2026, 12, 8);
+        Panchangam.Day ama9 = Panchangam.compute(2026, 12, 9);
+        long[] amaSpan8 = Panchangam.observanceSpan("AMAVASAI", ama8);
+        long[] amaSpan9 = Panchangam.observanceSpan("AMAVASAI", ama9);
+        java.util.Calendar amaStart = java.util.Calendar.getInstance(Astro.IST);
+        amaStart.setTimeInMillis(amaSpan8[0]);
+        java.util.Calendar amaEnd = java.util.Calendar.getInstance(Astro.IST);
+        amaEnd.setTimeInMillis(amaSpan8[1]);
+        check("Amavasai on both 8 and 9 Dec 2026, same span",
+                ama8.festivals.contains("AMAVASAI")
+                && ama9.festivals.contains("AMAVASAI")
+                && amaSpan8[0] == amaSpan9[0] && amaSpan8[1] == amaSpan9[1]);
+        check("Amavasai span starts 8 Dec, ends 9 Dec 2026 (approx)",
+                amaStart.get(java.util.Calendar.DAY_OF_MONTH) == 8
+                && amaStart.get(java.util.Calendar.MONTH) == 11
+                && amaEnd.get(java.util.Calendar.DAY_OF_MONTH) == 9
+                && amaEnd.get(java.util.Calendar.MONTH) == 11
+                && amaSpan8[1] > amaSpan8[0]
+                && (amaSpan8[1] - amaSpan8[0]) > 18L * 3600000L
+                && (amaSpan8[1] - amaSpan8[0]) < 32L * 3600000L);
+        Panchangam.Day pournami = Panchangam.compute(2026, 12, 24);
+        long[] pourSpan = Panchangam.observanceSpan("POURNAMI", pournami);
+        java.util.Calendar pourStart = java.util.Calendar.getInstance(Astro.IST);
+        pourStart.setTimeInMillis(pourSpan[0]);
+        java.util.Calendar pourEnd = java.util.Calendar.getInstance(Astro.IST);
+        pourEnd.setTimeInMillis(pourSpan[1]);
+        check("Pournami 24 Dec 2026 labelled, span 23-24 Dec approx",
+                pournami.festivals.contains("POURNAMI")
+                && pourStart.get(java.util.Calendar.DAY_OF_MONTH) == 23
+                && pourEnd.get(java.util.Calendar.DAY_OF_MONTH) == 24);
+        Panchangam.Day kiruthigai = Panchangam.compute(2026, 12, 22);
+        check("Kiruthigai 22 Dec 2026 labelled with span",
+                kiruthigai.festivals.contains("KIRUTHIGAI")
+                && Panchangam.observanceSpan("KIRUTHIGAI", kiruthigai) != null
+                && Strings.festival(Strings.EN, "KIRUTHIGAI").equals("Kiruthigai"));
+        long[] thiru13 = Panchangam.observanceSpan("THIRUVONAM",
+                Panchangam.compute(2026, 12, 13));
+        long[] thiru14 = Panchangam.observanceSpan("THIRUVONAM",
+                Panchangam.compute(2026, 12, 14));
+        check("Thiruvonam 13+14 Dec 2026 share one span",
+                Panchangam.compute(2026, 12, 13).festivals.contains("THIRUVONAM")
+                && Panchangam.compute(2026, 12, 14).festivals.contains("THIRUVONAM")
+                && thiru13[0] == thiru14[0] && thiru13[1] == thiru14[1]);
+        check("Poosam 26 Dec 2026 labelled with span",
+                Panchangam.compute(2026, 12, 26).festivals.contains("POOSAM")
+                && Panchangam.observanceSpan("POOSAM",
+                        Panchangam.compute(2026, 12, 26)) != null);
+        check("Span labels in 3 languages",
+                Strings.STARTS[Strings.EN].equals("starts")
+                && Strings.ENDS[Strings.TANGLISH].equals("mudivu")
+                && !hasLatin(Strings.APPROX_CHENNAI[Strings.TA]));
 
         System.out.println(failures == 0 ? "ALL TESTS PASSED" : failures + " FAILURES");
         if (failures > 0) System.exit(1);

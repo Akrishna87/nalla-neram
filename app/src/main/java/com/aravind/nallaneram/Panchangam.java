@@ -300,22 +300,174 @@ public final class Panchangam {
         if (th == 4 && inWindow(gm, gd, 8, 25, 9, 18)) out.add("SAMVATSARI");
         if (tm == 6 && th == 29) out.add("JAIN_DIWALI");
         if (th == 3 && inWindow(gm, gd, 4, 15, 5, 10)) out.add("AKSHAYA_TRITIYA");
-        if (th == 11 || th == 26) out.add("EKADASI");
-        if (th == 13 || th == 28) out.add("PRADOSHAM");
-        if (th == 15) out.add("POURNAMI");
-        if (th == 30) out.add("AMAVASAI");
-        if (th == 6 || th == 21) out.add("SASHTI");
+        // Thithi observances: shown on every sunrise the thithi covers
+        // (vriddhi: e.g. Amavasai on both 8 and 9 Dec 2026, highlighted
+        // on both dates with start/end times below) and also on the
+        // day it passes when kshaya (skipped between sunrises), so no
+        // observance silently disappears from a month (v2.3.1).
+        if (thithiObs(d, 11, 26)) out.add("EKADASI");
+        if (thithiObs(d, 13, 28)) out.add("PRADOSHAM");
+        if (thithiObs(d, 15)) out.add("POURNAMI");
+        if (thithiObs(d, 30)) out.add("AMAVASAI");
+        if (thithiObs(d, 6, 21)) out.add("SASHTI");
         // Monthly valarpirai Chathurthi (every month). The annual
         // Vinayagar Chaturthi is the Avani one above (_FEST) only.
         if (tm != 4 && isThithiObservance(d, 4)) out.add("CHATHURTHI");
         if (isThithiObservance(d, 19)) out.add("SANKATAHARA_CHATURTHI");
-        if (th == 8 || th == 23) out.add("ASHTAMI");
-        if (th == 9 || th == 24) out.add("NAVAMI");
-        if (d.nakshatraIndex == 3) out.add("KIRUTHIGAI");
-        if (d.nakshatraIndex == 16) out.add("VISAKAM");
-        if (d.nakshatraIndex == 8) out.add("POOSAM");
-        if (d.nakshatraIndex == 22) out.add("THIRUVONAM");
+        if (thithiObs(d, 8, 23)) out.add("ASHTAMI");
+        if (thithiObs(d, 9, 24)) out.add("NAVAMI");
+        if (nakshatraObs(d, 3)) out.add("KIRUTHIGAI");
+        if (nakshatraObs(d, 16)) out.add("VISAKAM");
+        if (nakshatraObs(d, 8)) out.add("POOSAM");
+        if (nakshatraObs(d, 22)) out.add("THIRUVONAM");
         return out;
+    }
+
+    /** Thithi observance on this date: thithi at sunrise (both days
+     *  when it spans two sunrises) or kshaya day it passes. */
+    static boolean thithiObs(Day d, int... targets) {
+        for (int t : targets) {
+            if (d.thithiIndex == t || isThithiObservance(d, t)) return true;
+        }
+        return false;
+    }
+
+    static int nakshatraAt(int year, int month1, int dayOfMonth) {
+        int[] ss = Astro.sunriseSunset(year, month1, dayOfMonth);
+        long at = Astro.istMillis(year, month1, dayOfMonth, ss[0]);
+        return (int) (Astro.moonSidereal(at) / (360.0 / 27.0)) + 1;
+    }
+
+    /** Nakshatra observance: at sunrise (both days when it spans two
+     *  sunrises) or the day it passes when skipped between sunrises. */
+    static boolean nakshatraObs(Day d, int target) {
+        if (d.nakshatraIndex == target) return true;
+        int[] prev = offsetDate(d, -1);
+        int prevNak = nakshatraAt(prev[0], prev[1], prev[2]);
+        int step = (d.nakshatraIndex - prevNak + 27) % 27;
+        int toTarget = (target - prevNak + 27) % 27;
+        return toTarget > 0 && toTarget < step;
+    }
+
+    /** Monthly observances listed first in Important days (v2.3.1):
+     *  every one present in the month is listed, Kiruthigai and
+     *  Pournami included, then the month's other festivals. */
+    public static final String[] OBSERVANCE_CODES = {
+        "AMAVASAI", "POURNAMI", "KIRUTHIGAI", "EKADASI", "PRADOSHAM",
+        "SASHTI", "CHATHURTHI", "SANKATAHARA_CHATURTHI", "ASHTAMI",
+        "NAVAMI", "VISAKAM", "POOSAM", "THIRUVONAM", "CHANDRA_DARISANAM"
+    };
+
+    /** Approx start/end (epoch millis, IST) of the thithi or
+     *  nakshatra behind an observance code on this date, computed
+     *  from the same Chennai approximation as the panchangam.
+     *  Null for fixed-date festivals with no thithi/nakshatra span.
+     *  When the span crosses midnight both dates are highlighted in
+     *  the grid and the summary/detail show start and end (v2.3.1). */
+    public static long[] observanceSpan(String code, Day d) {
+        int[] thithis = null;
+        int nakshatra = 0;
+        switch (code) {
+            case "AMAVASAI": case "AADI_AMAVASAI": thithis = new int[]{30}; break;
+            case "POURNAMI": case "GURU_POURNAMI": case "BUDDHA_POURNAMI":
+            case "CHITHRA_POURNAMI": case "KARTHIGAI_DEEPAM":
+            case "PANGUNI_UTHIRAM": case "MAASI_MAGAM":
+            case "THAI_POOSAM": case "AVANI_AVITTAM":
+                thithis = new int[]{15}; break;
+            case "EKADASI": case "VAIKUNTA_EKADASI":
+                thithis = new int[]{11, 26}; break;
+            case "PRADOSHAM": thithis = new int[]{13, 28}; break;
+            case "SASHTI": case "KANDA_SASHTI":
+                thithis = new int[]{6, 21}; break;
+            case "CHATHURTHI": case "VINAYAGAR_CHATURTHI_FEST":
+                thithis = new int[]{4}; break;
+            case "SANKATAHARA_CHATURTHI": thithis = new int[]{19}; break;
+            case "ASHTAMI": case "KRISHNA_JAYANTHI":
+                thithis = new int[]{8, 23}; break;
+            case "NAVAMI": case "RAMA_NAVAMI":
+                thithis = new int[]{9, 24}; break;
+            case "CHANDRA_DARISANAM": thithis = new int[]{1}; break;
+            case "KIRUTHIGAI": nakshatra = 3; break;
+            case "VISAKAM": case "VAIKASI_VISAKAM": nakshatra = 16; break;
+            case "POOSAM": nakshatra = 8; break;
+            case "THIRUVONAM": case "ONAM": nakshatra = 22; break;
+            case "THIRUVATHIRAI": case "AANI_THIRUMANJANAM":
+                nakshatra = d.nakshatraIndex; break;
+            default: return null;
+        }
+        long dayStart = Astro.istMillis(d.year, d.month1, d.dayOfMonth, 0);
+        long dayEnd = dayStart + 86400000L;
+        long[] best = null;
+        if (nakshatra > 0) {
+            best = spanNear(true, nakshatra, dayStart, dayEnd);
+        } else {
+            for (int t : thithis) {
+                long[] span = spanNear(false, t, dayStart, dayEnd);
+                if (span == null) continue;
+                // Prefer the span that intersects this calendar day
+                // (the kshaya/vriddhi occurrence), else the closest.
+                if (best == null || spanDistance(span, dayStart, dayEnd)
+                        < spanDistance(best, dayStart, dayEnd)) best = span;
+            }
+        }
+        return best;
+    }
+
+    private static long spanDistance(long[] span, long from, long to) {
+        if (span[1] < from) return from - span[1];
+        if (span[0] > to) return span[0] - to;
+        return 0;
+    }
+
+    /** Interval where the thithi (isNakshatra=false, index 1..30) or
+     *  nakshatra (index 1..27) is active, nearest the given IST day.
+     *  Boundaries refined by bisection on the elongation / Moon
+     *  longitude; approximate like the rest of the panchangam. */
+    static long[] spanNear(boolean isNakshatra, int index, long dayStart, long dayEnd) {
+        double width = isNakshatra ? 360.0 / 27.0 : 12.0;
+        double startBoundary = (index - 1) * width;
+        long step = 30L * 60 * 1000;
+        long from = dayStart - 3L * 86400000L;
+        long to = dayEnd + 3L * 86400000L;
+        long[] best = null;
+        long activeStart = -1;
+        boolean prevActive = spanActive(isNakshatra, startBoundary, width, from);
+        if (prevActive) activeStart = from;
+        for (long t = from + step; t <= to; t += step) {
+            boolean active = spanActive(isNakshatra, startBoundary, width, t);
+            if (active && !prevActive) {
+                activeStart = refineBoundary(isNakshatra, startBoundary, width,
+                        t - step, t, true);
+            } else if (!active && prevActive && activeStart >= 0) {
+                long end = refineBoundary(isNakshatra, startBoundary, width,
+                        t - step, t, false);
+                long[] span = {activeStart, end};
+                if (best == null || spanDistance(span, dayStart, dayEnd)
+                        < spanDistance(best, dayStart, dayEnd)) best = span;
+                activeStart = -1;
+            }
+            prevActive = active;
+        }
+        return best;
+    }
+
+    private static boolean spanActive(boolean isNakshatra, double startBoundary,
+                                      double width, long t) {
+        double value = isNakshatra
+                ? Astro.moonSidereal(t)
+                : Astro.norm360(Astro.moonSidereal(t) - Astro.sunSidereal(t));
+        return Astro.norm360(value - startBoundary) < width;
+    }
+
+    private static long refineBoundary(boolean isNakshatra, double startBoundary,
+                                       double width, long lo, long hi,
+                                       boolean entering) {
+        for (int i = 0; i < 24; i++) {
+            long mid = (lo + hi) / 2;
+            boolean active = spanActive(isNakshatra, startBoundary, width, mid);
+            if (active == entering) hi = mid; else lo = mid;
+        }
+        return entering ? hi : lo;
     }
 
     /** Gregorian date inside an inclusive month/day window (same year). */
@@ -869,6 +1021,12 @@ final class Strings {
         "Karinaal", "கரிநாள்", "Karinaal"};
     static final String[] VIRATHA_DAYS = {
         "Fasting days", "விரத நாட்கள்", "Viratha Naatkal"};
+    /** Observance span labels (v2.3.1): thithi/nakshatra start and
+     *  end when it spans two dates, approximate for Chennai. */
+    static final String[] STARTS = {"starts", "தொடக்கம்", "thodakkam"};
+    static final String[] ENDS = {"ends", "முடிவு", "mudivu"};
+    static final String[] APPROX_CHENNAI = {
+        "approx, Chennai", "தோராயமாக, சென்னை", "thoraayam, Chennai"};
     static final String[] SRI = {"Sri", "ஸ்ரீ", "Sri"};
     static final String[] YEAR_WORD = {"year", "வருடம்", "varudam"};
     static final String[] FOOTER = {

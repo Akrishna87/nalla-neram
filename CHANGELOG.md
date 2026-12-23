@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.3.1 — 2026-12-23
+
+- **Kiruthigai / Pournami labels below (Aravind's voice notes)**:
+  Important days now lists every observance present in the month —
+  Amavasai, Pournami, Kiruthigai, Ekadasi, Pradosham, Sashti,
+  Chathurthi, Sankatahara Chaturthi, Ashtami, Navami, Visakam,
+  Poosam, Thiruvonam, Chandra Darisanam — then the month's other
+  festivals, each with its dates. Kiruthigai and Pournami are no
+  longer missing from the list under the sheet.
+- **Two-day thithi start/end times**: when a thithi or nakshatra
+  spans two dates (e.g. Amavasai on both 8 and 9 Dec 2026), both
+  dates stay highlighted, the Important days entry lists both
+  dates together with the approximate starting and ending date/time
+  for Chennai (Amavasai approx 8 Dec 4:15 AM – 9 Dec 6:24 AM), and
+  tapping either date shows the observance name with the same
+  start/end in the detail panel. Same for Pournami, Kiruthigai,
+  Ekadasi and every other thithi/nakshatra observance.
+- Kshaya thithi/nakshatra observances (skipped between sunrises)
+  now show on the day they pass instead of disappearing.
+- Unit tests: Dec 2026 Amavasai two-date span, Pournami 23–24 Dec
+  span, Kiruthigai/Thiruvonam/Poosam labels and spans, every
+  observance present in Dec 2026 with a span.
+
 ## 2.3.0 — 2026-12-23
 
 - **Respectful festival pictures (Aravind's correction)**: no animal
