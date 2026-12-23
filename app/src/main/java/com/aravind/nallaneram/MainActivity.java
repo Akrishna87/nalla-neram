@@ -9,6 +9,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,7 +25,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Nalla Neram v2.0 — traditional Tamil wall-calendar look: blue header
+ * Nalla Neram v2.0.1 — traditional Tamil wall-calendar look: blue header
  * band (English + Tamil month, Tamil year name, Tamil months spanned),
  * pastel weekday row, white cells with gold borders, big purple English
  * date (red Sundays/holidays), green Tamil date bottom-right, thithi
@@ -379,30 +380,38 @@ public class MainActivity extends Activity {
         prev.setOnClickListener(v -> shiftMonth(-1));
         head.addView(prev);
 
+        // Left/right columns share the band by weight and every line is
+        // MATCH_PARENT + auto-shrink, so long month/year names (e.g.
+        // "SEPTEMBER செப்டம்பர் 2026" / "Karthigai - Margazhi") shrink to
+        // fit their own column instead of drawing over the other side.
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
-        headerMonth = tv("", 21, Color.WHITE);
+        left.setPadding(0, 0, dp(6), 0);
+        headerMonth = tv("", 20, Color.WHITE);
         headerMonth.setTypeface(Typeface.DEFAULT_BOLD);
-        headerMonth.setSingleLine(true);
-        left.addView(headerMonth);
+        headerMonth.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        fitSingleLine(headerMonth, 20, 10);
+        left.addView(headerMonth, matchWrap());
         TextView appName = tv(Strings.TITLE[lang], 11, Color.parseColor("#CFE2FF"));
-        left.addView(appName);
+        appName.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        fitSingleLine(appName, 11, 8);
+        left.addView(appName, matchWrap());
         head.addView(left, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1.35f));
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1.55f));
 
         LinearLayout right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
         right.setGravity(Gravity.END);
-        headerYear = tv("", 17, Color.WHITE);
+        headerYear = tv("", 16, Color.WHITE);
         headerYear.setTypeface(Typeface.DEFAULT_BOLD);
-        headerYear.setGravity(Gravity.END);
-        headerYear.setSingleLine(true);
-        right.addView(headerYear);
+        headerYear.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        fitSingleLine(headerYear, 16, 9);
+        right.addView(headerYear, matchWrap());
         headerTamilMonths = tv("", 14, Color.WHITE);
         headerTamilMonths.setTypeface(Typeface.DEFAULT_BOLD);
-        headerTamilMonths.setGravity(Gravity.END);
-        headerTamilMonths.setSingleLine(true);
-        right.addView(headerTamilMonths);
+        headerTamilMonths.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        fitSingleLine(headerTamilMonths, 14, 9);
+        right.addView(headerTamilMonths, matchWrap());
         head.addView(right, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -418,21 +427,25 @@ public class MainActivity extends Activity {
             LinearLayout c = new LinearLayout(this);
             c.setOrientation(LinearLayout.VERTICAL);
             c.setGravity(Gravity.CENTER);
-            c.setPadding(0, dp(4), 0, dp(4));
+            c.setPadding(dp(1), dp(4), dp(1), dp(4));
             GradientDrawable g = new GradientDrawable();
             g.setColor(DOW_PASTEL[i]);
             g.setStroke(1, CELL_BORDER);
             c.setBackground(g);
             int col = i == 0 ? DATE_RED : Color.parseColor("#243B6B");
-            TextView en = tv(DOW_EN[i], 12, col);
+            // Bounded width + auto-shrink: long Tamil names (செவ்வாய்,
+            // வியாழன்) shrink inside their own cell, never clip into
+            // the neighbouring day.
+            TextView en = tv(DOW_EN[i], 11, col);
             en.setTypeface(Typeface.DEFAULT_BOLD);
             en.setGravity(Gravity.CENTER);
-            c.addView(en);
-            TextView ta = tv(Panchangam.WEEKDAYS_TAMIL[i], 11, col);
+            fitSingleLine(en, 11, 8);
+            c.addView(en, matchWrap());
+            TextView ta = tv(Panchangam.WEEKDAYS_TAMIL[i], 10, col);
             ta.setTypeface(Typeface.DEFAULT_BOLD);
             ta.setGravity(Gravity.CENTER);
-            ta.setSingleLine(true);
-            c.addView(ta);
+            fitSingleLine(ta, 10, 7);
+            c.addView(ta, matchWrap());
             dow.addView(c, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
@@ -912,6 +925,31 @@ public class MainActivity extends Activity {
         return t;
     }
 
+    /** MATCH_PARENT x WRAP_CONTENT params: bounds a line to its column. */
+    private LinearLayout.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    /**
+     * Single line that auto-shrinks (maxSp down to minSp, honouring the
+     * user's text-size setting at the top end) to fit its bounded width.
+     * Callers must give the view a bounded width (matchWrap() inside a
+     * weighted column) — with wrap-content width the text would overflow
+     * and draw over neighbouring views instead of shrinking. No
+     * ellipsize: it can stop the framework auto-sizer from shrinking,
+     * and the min sizes are chosen so the longest month/year/weekday
+     * names fit even on narrow phones.
+     */
+    private void fitSingleLine(TextView t, int maxSp, int minSp) {
+        t.setSingleLine(true);
+        t.setIncludeFontPadding(false);
+        int max = Math.max(minSp, Math.round(maxSp * textScale));
+        t.setAutoSizeTextTypeUniformWithConfiguration(
+                minSp, max, 1, TypedValue.COMPLEX_UNIT_SP);
+    }
+
     private View spacer(int h) {
         View v = new View(this);
         v.setLayoutParams(new LinearLayout.LayoutParams(
@@ -977,7 +1015,7 @@ public class MainActivity extends Activity {
         b.setTextSize(24);
         b.setTextColor(Color.WHITE);
         b.setBackgroundColor(Color.TRANSPARENT);
-        b.setMinWidth(dp(36));
+        b.setMinWidth(dp(32));
         b.setPadding(0, 0, 0, 0);
         return b;
     }

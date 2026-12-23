@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.1 — 2026-12-23
+
+- Header overlap fix: the blue band's left (month + year) and right
+  (Tamil year name, Tamil months spanned) columns now bound every line
+  to its weighted column and auto-shrink the text to fit, so long names
+  ("SEPTEMBER செப்டம்பர் 2026", "Karthigai - Margazhi") no longer run
+  together or get cut in any language mode. Weekday row names
+  (செவ்வாய், வியாழன், வெள்ளி) likewise shrink inside their own cell
+  instead of clipping into the next day.
+
 ## 2.0 — 2026-12-23
 
 - **Traditional Tamil wall-calendar UI** (mahacalendar-style sheet, all
