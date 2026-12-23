@@ -172,6 +172,21 @@ public final class Panchangam {
         return (int) (diff / 12.0) + 1;
     }
 
+    /** Observance day for a thithi, once per lunar month: the first
+     *  sunrise with that thithi, or — when the thithi is kshaya
+     *  (skipped between two sunrises, e.g. Chathurthi Apr/Jul 2026,
+     *  Vinayagar Chaturthi Sep 2029) — the day it passes. Without
+     *  this, some months showed no Chathurthi and repeat (vriddhi)
+     *  thithis showed it twice. */
+    static boolean isThithiObservance(Day d, int target) {
+        int[] prev = offsetDate(d, -1);
+        int prevTh = thithiAt(prev[0], prev[1], prev[2]);
+        if (d.thithiIndex == target) return prevTh != target;
+        int step = (d.thithiIndex - prevTh + 30) % 30;
+        int toTarget = (target - prevTh + 30) % 30;
+        return toTarget > 0 && toTarget < step;
+    }
+
     static int[] offsetDate(Day d, int deltaDays) {
         Calendar c = Calendar.getInstance(Astro.IST);
         c.set(d.year, d.month1 - 1, d.dayOfMonth, 12, 0, 0);
@@ -244,7 +259,8 @@ public final class Panchangam {
         if (tm == 1 && th == 15) out.add("BUDDHA_POURNAMI");
         if (tm == 4 && th == 15) out.add("AVANI_AVITTAM");
         if (tm == 4 && d.nakshatraIndex == 22) out.add("ONAM");
-        if (tm == 4 && th == 4) out.add("VINAYAGAR_CHATURTHI_FEST");
+        if (tm == 4 && isThithiObservance(d, 4))
+            out.add("VINAYAGAR_CHATURTHI_FEST");
         if (tm == 4 && th == 23) out.add("KRISHNA_JAYANTHI");
         // Navaratri: Prathamai in the Sep-Oct window (2026: 11 Oct);
         // Saraswati/Ayudha Pooja 8 days later, Vijayadasami 9 days
@@ -289,8 +305,10 @@ public final class Panchangam {
         if (th == 15) out.add("POURNAMI");
         if (th == 30) out.add("AMAVASAI");
         if (th == 6 || th == 21) out.add("SASHTI");
-        if (th == 4 && tm != 4) out.add("VINAYAGAR_CHATURTHI");
-        if (th == 19) out.add("SANKATAHARA_CHATURTHI");
+        // Monthly valarpirai Chathurthi (every month). The annual
+        // Vinayagar Chaturthi is the Avani one above (_FEST) only.
+        if (tm != 4 && isThithiObservance(d, 4)) out.add("CHATHURTHI");
+        if (isThithiObservance(d, 19)) out.add("SANKATAHARA_CHATURTHI");
         if (th == 8 || th == 23) out.add("ASHTAMI");
         if (th == 9 || th == 24) out.add("NAVAMI");
         if (d.nakshatraIndex == 3) out.add("KIRUTHIGAI");
@@ -642,7 +660,7 @@ final class Strings {
         "SARASWATI_POOJA", "AYUDHA_POOJA", "DEEPAVALI", "MAHAVIR_JAYANTI",
         "PARYUSHANA", "SAMVATSARI", "JAIN_DIWALI", "AKSHAYA_TRITIYA",
         "EKADASI", "PRADOSHAM",
-        "POURNAMI", "AMAVASAI", "SASHTI", "VINAYAGAR_CHATURTHI",
+        "POURNAMI", "AMAVASAI", "SASHTI", "CHATHURTHI",
         "SANKATAHARA_CHATURTHI", "ASHTAMI", "NAVAMI", "KIRUTHIGAI", "VISAKAM",
         "POOSAM", "THIRUVONAM",
         "CHANDRA_DARISANAM", "VASTHU_NAAL", "AGNI_START", "AGNI_END",
@@ -660,15 +678,15 @@ final class Strings {
         "\uD83C\uDF3F", "\uD83D\uDD25", "\uD83C\uDF3E", "\uD83D\uDC02",
         "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67",
         "\uD83C\uDFFA", "\uD83C\uDF0A", "\uD83D\uDE4F", "\uD83C\uDF11",
-        "\uD83D\uDEAA", "\uD83D\uDD7A", "\uD83D\uDC12",
+        "\uD83D\uDEAA", "\uD83D\uDD7A", "\uD83D\uDE4F",
         "\uD83E\uDE94", "\uD83D\uDD31", "\uD83D\uDC8D", "\uD83C\uDF15",
         "\uD83D\uDD31", "\uD83C\uDFF9", "\u2638\uFE0F", "\uD83E\uDDF5",
         "\uD83C\uDF3A", "\uD83D\uDC18", "\uD83E\uDDAA", "\uD83D\uDD31",
         "\uD83D\uDCDA", "\uD83C\uDFFA", "\uD83C\uDF86",
         "\uD83E\uDEB7", "\uD83D\uDE4F", "\uD83E\uDD32", "\uD83E\uDE94",
         "\uD83E\uDE99", "\uD83D\uDD49\uFE0F",
-        "\uD83D\uDC02", "\uD83C\uDF15", "\uD83C\uDF11", "\uD83D\uDD31",
-        "\uD83D\uDC18", "\uD83D\uDC18", "\u25A0", "\u25B2", "\u2B50",
+        "\uD83D\uDC02\uD83D\uDD31", "\uD83C\uDF15", "\uD83C\uDF11", "\uD83D\uDD31",
+        "\uD83D\uDC2D", "\uD83D\uDC2D", "\u25A0", "\u25B2", "\u2B50",
         "\uD83E\uDD9A", "\uD83C\uDF15", "\u2B50",
         "\uD83C\uDF19", "\uD83C\uDFE0", "\u2600\uFE0F", "\u2600\uFE0F",
         "\uD83C\uDF3A", "\uD83E\uDEB7", "\uD83C\uDF15", "\uD83E\uDD9A",
@@ -728,7 +746,7 @@ final class Strings {
         {"\uD83C\uDF15 Pournami (full moon)", "\uD83C\uDF15 \u0BAA\u0B8C\u0BB0\u0BCD\u0BA3\u0BAE\u0BBF", "\uD83C\uDF15 Pournami"},
         {"\uD83C\uDF11 Amavasai (new moon)", "\uD83C\uDF11 \u0B85\u0BAE\u0BBE\u0BB5\u0BBE\u0B9A\u0BC8", "\uD83C\uDF11 Amavasai"},
         {"Sashti", "\u0B9A\u0BB7\u0BCD\u0B9F\u0BBF", "Sashti"},
-        {"Vinayagar Chaturthi", "\u0BB5\u0BBF\u0BA8\u0BBE\u0BAF\u0B95\u0BB0\u0BCD \u0B9A\u0BA4\u0BC1\u0BB0\u0BCD\u0BA4\u0BCD\u0BA4\u0BBF", "Vinayagar Chaturthi"},
+        {"Chathurthi", "\u0B9A\u0BA4\u0BC1\u0BB0\u0BCD\u0BA4\u0BCD\u0BA4\u0BBF", "Chathurthi"},
         {"Sankatahara Chaturthi", "\u0B9A\u0B99\u0BCD\u0B95\u0B9F\u0BB9\u0BB0 \u0B9A\u0BA4\u0BC1\u0BB0\u0BCD\u0BA4\u0BCD\u0BA4\u0BBF", "Sangatahara Chaturthi"},
         {"Ashtami", "\u0B85\u0BB7\u0BCD\u0B9F\u0BAE\u0BBF", "Ashtami"},
         {"Navami", "\u0BA8\u0BB5\u0BAE\u0BBF", "Navami"},
@@ -834,6 +852,11 @@ final class Strings {
                 + "thenmerku ganamaana nilaiyaana moolaiyaagavum karudhappadugiradhu."};
     static final String[] SUBAMUHURTHAM = {
         "Subamuhurtham (approx)", "சுபமுகூர்த்தம் (தோராயமாக)", "Subamuhurtham (thoraayam)"};
+    /** Marriage picture for subamuhurtham (bride + groom), replacing
+     *  the old heart: full pair for boxes/chips, bride alone big in a
+     *  narrow calendar cell. */
+    static final String SUBAMUHURTHAM_ICON = "\uD83D\uDC70\uD83E\uDD35";
+    static final String SUBAMUHURTHAM_CELL_ICON = "\uD83D\uDC70";
     static final String[] KARINAAL_L = {
         "Karinaal", "கரிநாள்", "Karinaal"};
     static final String[] VIRATHA_DAYS = {

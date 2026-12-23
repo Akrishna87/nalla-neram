@@ -13,7 +13,9 @@ Android, fully offline.
   Festival/observance days show a big picture filling the cell
   (32sp emoji, e.g. 🎄 Christmas, 🪔 Karthigai Deepam, or drawn
   shapes ● Amavasai, ○ Pournami, ■ Ashtami, ▲ Navami, ★ Kiruthigai,
-  🌙 Chandra Darisanam, ♥ subamuhurtham, ☀ karinaal) with the English
+  🌙 Chandra Darisanam, 👰 subamuhurtham, ☀ karinaal;
+  Hanuman Jayanthi and Pradhosham get hand-drawn figures — Hanuman
+  with crown and mace, Nandi before a Shiva lingam) with the English
   date small at the top-right, like the printed sheet; plain days
   keep the huge centred purple date (red Sundays/major festivals).
   Viratha / subamuhurtham / karinaal corner boxes fill the empty
@@ -39,7 +41,8 @@ Android, fully offline.
     Thai Poosam, Vaikunta Ekadasi, Karthigai Deepam, Panguni Uthiram,
     Maha Shivaratri, Vinayagar Chaturthi, Krishna Jayanthi, Navaratri,
     Saraswati/Ayudha Pooja, Deepavali, plus Amavasai, Pournami, Ekadasi,
-    Pradosham, Sashti, Sankatahara Chaturthi, Ashtami, Navami,
+    Pradosham, Sashti, monthly Chathurthi, Sankatahara Chaturthi,
+    Ashtami, Navami,
     Kiruthigai, Visakam, Poosam, Thiruvonam — Chandra Darisanam, Vasthu Naal, Agni Nakshatram,
     Aadi Pooram, Varalakshmi, Chithra Pournami, Vaikasi Visakam,
     Aani Thirumanjanam, Vijayadasami — each with a big emoji/shape
@@ -48,7 +51,8 @@ Android, fully offline.
   size, language and app version. Detail panel and monthly summary
   show Tamil and English together.
 - **Monthly summary**: Amavasai / Pournami / Ekadasi / Pradosham /
-  Sashti / Sankatahara Chaturthi / Kiruthigai dates for the shown month
+  Sashti / Chathurthi / Sankatahara Chaturthi / Kiruthigai dates
+  for the shown month
 - **Language: தமிழ் / Tanglish / English** — selector under the header
   (மொழி). Applies everywhere: month/weekday names, Tamil months and
   60-year year names, thithi, nakshatram, yogam, karanam, gowri,

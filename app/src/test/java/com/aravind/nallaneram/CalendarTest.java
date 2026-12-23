@@ -322,6 +322,52 @@ public class CalendarTest {
                 Panchangam.compute(2026, 11, 8).festivals.contains("DEEPAVALI")
                 && Panchangam.compute(2026, 11, 24).festivals.contains("KARTHIGAI_DEEPAM"));
 
+
+        // Monthly Chathurthi vs annual Vinayagar Chaturthi (v2.2.1):
+        // Chathurthi every month, Vinayagar Chaturthi once a year.
+        boolean chathurthiOk = true;
+        for (int y = 2024; y <= 2030; y++) {
+            int monthly = 0, annual = 0, sankatahara = 0;
+            for (int m = 1; m <= 12; m++) {
+                java.util.Calendar c = java.util.Calendar.getInstance();
+                c.set(y, m - 1, 1);
+                int dim = c.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+                for (int dd = 1; dd <= dim; dd++) {
+                    Panchangam.Day pd = Panchangam.compute(y, m, dd);
+                    if (pd.festivals.contains("CHATHURTHI")) monthly++;
+                    if (pd.festivals.contains("VINAYAGAR_CHATURTHI_FEST")) annual++;
+                    if (pd.festivals.contains("SANKATAHARA_CHATURTHI")) sankatahara++;
+                    if (pd.festivals.contains("CHATHURTHI")
+                            && pd.festivals.contains("VINAYAGAR_CHATURTHI_FEST"))
+                        chathurthiOk = false;
+                }
+            }
+            System.out.println("Chathurthi " + y + ": monthly=" + monthly
+                    + " annual Vinayagar=" + annual + " sankatahara=" + sankatahara);
+            if (monthly < 10 || monthly > 13 || annual != 1
+                    || sankatahara < 10 || sankatahara > 13) chathurthiOk = false;
+        }
+        check("Chathurthi monthly ~12/yr, Vinayagar Chaturthi once/yr 2024-2030",
+                chathurthiOk);
+        check("Monthly label is Chathurthi, annual is Vinayagar Chaturthi",
+                Strings.festival(Strings.EN, "CHATHURTHI").equals("Chathurthi")
+                && Strings.festival(Strings.TA, "CHATHURTHI")
+                        .equals("\u0B9A\u0BA4\u0BC1\u0BB0\u0BCD\u0BA4\u0BCD\u0BA4\u0BBF")
+                && Strings.festival(Strings.EN, "VINAYAGAR_CHATURTHI_FEST")
+                        .startsWith("Vinayagar Chaturthi"));
+        check("Annual keeps elephant, monthly mouse, no monkey for Hanuman",
+                Strings.festivalIcon("VINAYAGAR_CHATURTHI_FEST")
+                        .equals("\uD83D\uDC18")
+                && Strings.festivalIcon("CHATHURTHI").equals("\uD83D\uDC2D")
+                && Strings.festivalIcon("SANKATAHARA_CHATURTHI")
+                        .equals("\uD83D\uDC2D")
+                && !Strings.festivalIcon("HANUMAN_JAYANTHI")
+                        .equals("\uD83D\uDC12"));
+        check("Subamuhurtham icon is marriage pair, not heart",
+                Strings.SUBAMUHURTHAM_ICON.equals("\uD83D\uDC70\uD83E\uDD35")
+                && Strings.SUBAMUHURTHAM_CELL_ICON.equals("\uD83D\uDC70")
+                && Strings.SUBAMUHURTHAM_ICON.indexOf("\u2665") < 0);
+
         System.out.println(failures == 0 ? "ALL TESTS PASSED" : failures + " FAILURES");
         if (failures > 0) System.exit(1);
     }

@@ -4,8 +4,11 @@ import android.app.Activity;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -26,12 +29,14 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Nalla Neram v2.2.0 — traditional Tamil wall-calendar look: blue header
+ * Nalla Neram v2.2.1 — traditional Tamil wall-calendar look: blue header
  * band (English + Tamil month, Tamil year name, Tamil months spanned),
  * pastel weekday row, white cells with gold borders, big purple English
  * date (red Sundays/holidays), green Tamil date bottom-right, thithi
  * top-left, festival name and drawn symbols (● Amavasai, ○ Pournami,
- * ■ Ashtami, ▲ Navami, ☀ karinaal, ♥ subamuhurtham). Selecting a day
+ * ■ Ashtami, ▲ Navami, ☀ karinaal, bride+groom subamuhurtham;
+ * Hanuman Jayanthi and Pradhosham get hand-drawn figures in code:
+ * Hanuman with crown and mace, Nandi before a Shiva lingam). Selecting a day
  * shows panchangam / nalla neram / vasthu details below the sheet.
  * All artwork is simple shapes/text drawn in code — no copied images.
  * Plain Java, UI in code, offline, zero permissions.
@@ -548,7 +553,7 @@ public class MainActivity extends Activity {
                                                  int daysInMonth) {
         java.util.List<String[]> boxes = new ArrayList<>();
         StringBuilder viratha = new StringBuilder();
-        String[] codes = {"EKADASI", "PRADOSHAM", "SASHTI",
+        String[] codes = {"EKADASI", "PRADOSHAM", "SASHTI", "CHATHURTHI",
                 "SANKATAHARA_CHATURTHI", "CHANDRA_DARISANAM"};
         for (String code : codes) {
             StringBuilder dates = new StringBuilder();
@@ -578,7 +583,8 @@ public class MainActivity extends Activity {
                 kari.append(d);
             }
         }
-        boxes.add(new String[]{"\u2665 " + Strings.SUBAMUHURTHAM[lang],
+        boxes.add(new String[]{Strings.SUBAMUHURTHAM_ICON + " "
+                + Strings.SUBAMUHURTHAM[lang],
                 suba.length() == 0 ? "\u2014" : suba.toString(),
                 String.valueOf(Color.parseColor("#C2185B"))});
         boxes.add(new String[]{"\u2600 " + Strings.KARINAAL_L[lang],
@@ -658,7 +664,7 @@ public class MainActivity extends Activity {
         }
         String[] order = {"AMAVASAI", "POURNAMI", "CHANDRA_DARISANAM",
                 "EKADASI", "PRADOSHAM", "SANKATAHARA_CHATURTHI", "SASHTI",
-                "VINAYAGAR_CHATURTHI", "ASHTAMI", "NAVAMI", "KIRUTHIGAI",
+                "CHATHURTHI", "ASHTAMI", "NAVAMI", "KIRUTHIGAI",
                 "VISAKAM", "POOSAM", "THIRUVONAM"};
         for (String code : order) {
             if (pd.festivals.contains(code)) return code;
@@ -745,10 +751,12 @@ public class MainActivity extends Activity {
                 else if (festCode.equals("NAVAMI")) { icon = "\u25B2"; iconColor = SYMBOL_NAVY; }
                 else if (festCode.equals("CHANDRA_DARISANAM")) { icon = "\uD83C\uDF19"; }
                 else if (festCode.equals("KIRUTHIGAI")) { icon = "\u2605"; iconColor = SYMBOL_NAVY; }
-                if (suba && !festCode.equals("AMAVASAI")) label += " \u2665";
+                if (suba && !festCode.equals("AMAVASAI"))
+                    label += " " + Strings.SUBAMUHURTHAM_CELL_ICON;
                 if (kari) label += " \u2600";
             } else if (suba) {
-                icon = "\u2665";
+                // Marriage picture, not a heart (Aravind, v2.2.1)
+                icon = Strings.SUBAMUHURTHAM_CELL_ICON;
                 iconColor = Color.parseColor("#C2185B");
                 label = Strings.SUBAMUHURTHAM[lang];
                 int cut = label.indexOf(" (");
@@ -759,12 +767,27 @@ public class MainActivity extends Activity {
                 iconColor = Color.parseColor("#E87722");
                 label = Strings.KARINAAL_L[lang];
             }
-            TextView bigIcon = tv(icon, 32, iconColor);
-            bigIcon.setTextSize(32);
-            bigIcon.setGravity(Gravity.CENTER);
-            bigIcon.setIncludeFontPadding(false);
-            c.addView(bigIcon, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            // Hanuman / Pradhosham: hand-drawn figure in code (no
+            // monkey/bull emoji, no copied photo). Monthly Chathurthi
+            // gets a smaller picture than the annual Vinayagar festival.
+            boolean drawnHanuman = "HANUMAN_JAYANTHI".equals(festCode);
+            boolean drawnNandi = "PRADOSHAM".equals(festCode);
+            if (drawnHanuman || drawnNandi) {
+                DeityIconView figure = new DeityIconView(this,
+                        drawnHanuman ? DeityIconView.HANUMAN : DeityIconView.NANDI);
+                figure.setContentDescription(label);
+                c.addView(figure, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            } else {
+                int iconSp = ("CHATHURTHI".equals(festCode)
+                        || "SANKATAHARA_CHATURTHI".equals(festCode)) ? 24 : 32;
+                TextView bigIcon = tv(icon, iconSp, iconColor);
+                bigIcon.setTextSize(iconSp);
+                bigIcon.setGravity(Gravity.CENTER);
+                bigIcon.setIncludeFontPadding(false);
+                c.addView(bigIcon, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            }
             TextView fest = tv(label, 8, Color.parseColor("#8A1F1F"));
             fest.setTextSize(8);
             fest.setGravity(Gravity.CENTER);
@@ -814,8 +837,8 @@ public class MainActivity extends Activity {
         box.addView(sectionTitle(bi("\n", L -> Strings.IMPORTANT_DAYS[L] + " — "
                 + Strings.GREG_MONTHS[L][viewMonth1 - 1] + " " + viewYear)));
         String[] codes = {"AMAVASAI", "POURNAMI", "EKADASI", "PRADOSHAM",
-                "SASHTI", "SANKATAHARA_CHATURTHI", "KIRUTHIGAI"};
-        int[] thithis = {30, 15, 11, 13, 6, 19, -3};
+                "SASHTI", "CHATHURTHI", "SANKATAHARA_CHATURTHI", "KIRUTHIGAI"};
+        int[] thithis = {30, 15, 11, 13, 6, 4, 19, -3};
         for (int i = 0; i < codes.length; i++) {
             final List<int[]> hits = new ArrayList<>(); // {day, weekday}
             for (int d = 1; d <= daysInMonth; d++) {
@@ -824,6 +847,10 @@ public class MainActivity extends Activity {
                 if (codes[i].equals("EKADASI")) hit = pd.thithiIndex == 11 || pd.thithiIndex == 26;
                 else if (codes[i].equals("PRADOSHAM")) hit = pd.thithiIndex == 13 || pd.thithiIndex == 28;
                 else if (codes[i].equals("SASHTI")) hit = pd.thithiIndex == 6 || pd.thithiIndex == 21;
+                // Monthly Chathurthi only; the Avani annual festival is
+                // Vinayagar Chaturthi and is not listed here.
+                else if (codes[i].equals("CHATHURTHI"))
+                    hit = pd.festivals.contains("CHATHURTHI");
                 else if (thithis[i] < 0) hit = pd.nakshatraIndex == -thithis[i];
                 else hit = pd.thithiIndex == thithis[i];
                 if (hit) hits.add(new int[]{d, pd.weekday});
@@ -884,7 +911,8 @@ public class MainActivity extends Activity {
         extra.setOrientation(LinearLayout.VERTICAL);
         extra.setPadding(0, dp(8), 0, 0);
         if (Panchangam.isSubamuhurtham(d)) {
-            extra.addView(chip("♥ " + bi(" / ", L -> Strings.SUBAMUHURTHAM[L]),
+            extra.addView(chip(Strings.SUBAMUHURTHAM_ICON + " "
+                    + bi(" / ", L -> Strings.SUBAMUHURTHAM[L]),
                     Color.parseColor("#C2185B")));
         }
         if (Panchangam.isKarinaal(d.tamil)) {
@@ -1144,5 +1172,190 @@ public class MainActivity extends Activity {
         b.setMinWidth(dp(32));
         b.setPadding(0, 0, 0, 0);
         return b;
+    }
+
+    /**
+     * Hand-drawn deity picture for a calendar cell, in code only — no
+     * copied photo/artwork and no animal emoji (Aravind, v2.2.1):
+     * Hanuman with gold crown, mace (gada) and curved tail for Hanuman
+     * Jayanthi; Nandi lying before a Shiva lingam for Pradhosham.
+     * Drawn in a 0..100 unit box, centred in whatever cell size given.
+     */
+    static final class DeityIconView extends View {
+        static final int HANUMAN = 0, NANDI = 1;
+        private final int kind;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float cx, cy, u; // centre + unit size in px
+
+        DeityIconView(android.content.Context ctx, int kind) {
+            super(ctx);
+            this.kind = kind;
+        }
+
+        private float x(float v) { return cx + (v - 50f) * u / 100f; }
+        private float y(float v) { return cy + (v - 50f) * u / 100f; }
+        private float r(float v) { return v * u / 100f; }
+
+        private void fill(String color) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(Color.parseColor(color));
+        }
+        private void stroke(String color, float widthUnits) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeWidth(Math.max(1.5f, r(widthUnits)));
+            paint.setColor(Color.parseColor(color));
+        }
+        private void circle(float vx, float vy, float vr, String color) {
+            fill(color);
+            // canvas passed via field to keep helpers short
+            canvas.drawCircle(x(vx), y(vy), r(vr), paint);
+        }
+        private void oval(float l, float t, float rr, float b, String color) {
+            fill(color);
+            canvas.drawOval(new RectF(x(l), y(t), x(rr), y(b)), paint);
+        }
+        private void roundRect(float l, float t, float rr, float b,
+                               float rad, String color) {
+            fill(color);
+            canvas.drawRoundRect(new RectF(x(l), y(t), x(rr), y(b)),
+                    r(rad), r(rad), paint);
+        }
+        private void line(float x1, float y1, float x2, float y2,
+                          String color, float w) {
+            stroke(color, w);
+            canvas.drawLine(x(x1), y(y1), x(x2), y(y2), paint);
+        }
+        private void poly(float[] pts, String color) {
+            fill(color);
+            Path path = new Path();
+            path.moveTo(x(pts[0]), y(pts[1]));
+            for (int i = 2; i < pts.length; i += 2) path.lineTo(x(pts[i]), y(pts[i + 1]));
+            path.close();
+            canvas.drawPath(path, paint);
+        }
+
+        private Canvas canvas;
+
+        @Override protected void onDraw(Canvas c) {
+            super.onDraw(c);
+            canvas = c;
+            cx = getWidth() / 2f;
+            cy = getHeight() / 2f;
+            u = Math.min(getWidth(), getHeight());
+            if (u <= 0) return;
+            if (kind == HANUMAN) drawHanuman(); else drawNandi();
+        }
+
+        private void drawHanuman() {
+            String orange = "#E87722", deep = "#C75B12", gold = "#F2B01E",
+                    cream = "#FBE3B9", red = "#C21807";
+            // Curved tail behind the body, tuft at the top
+            stroke(deep, 5);
+            Path tail = new Path();
+            tail.moveTo(x(62), y(78));
+            tail.cubicTo(x(92), y(74), x(94), y(44), x(80), y(30));
+            canvas.drawPath(tail, paint);
+            circle(80, 28, 6, deep);
+            // Mace (gada) in the raised right hand (viewer's right)
+            line(74, 52, 86, 30, "#8A5A00", 4);
+            oval(78, 8, 96, 32, gold);
+            line(79, 20, 95, 20, deep, 2.5f);
+            circle(87, 8, 3.5f, red);
+            // Arms: right raised to the mace, left folded at the chest
+            line(60, 52, 76, 40, orange, 9);
+            line(40, 52, 48, 66, orange, 9);
+            circle(77, 39, 5.5f, orange);
+            circle(49, 67, 5.5f, orange);
+            // Legs + feet
+            line(43, 80, 38, 94, orange, 9);
+            line(57, 80, 63, 94, orange, 9);
+            oval(30, 92, 45, 98, deep);
+            oval(56, 92, 71, 98, deep);
+            // Torso, chest, sacred thread, necklace
+            roundRect(36, 46, 64, 78, 10, orange);
+            oval(42, 50, 58, 68, cream);
+            line(40, 50, 60, 72, "#FFFFFF", 3);
+            stroke(gold, 3);
+            canvas.drawArc(new RectF(x(41), y(44), x(59), y(62)),
+                    20, 140, false, paint);
+            circle(50, 61, 3.5f, red);
+            // White dhoti with gold border
+            poly(new float[]{35, 72, 65, 72, 60, 86, 40, 86}, "#FFF8E7");
+            line(36, 74, 64, 74, gold, 3);
+            // Ears, head, muzzle, eyes, tilak
+            circle(35, 34, 6, orange);
+            circle(65, 34, 6, orange);
+            circle(35, 34, 3, cream);
+            circle(65, 34, 3, cream);
+            circle(50, 34, 15, orange);
+            oval(41, 36, 59, 48, cream);
+            circle(50, 40, 2.2f, deep);
+            line(45, 45, 55, 45, deep, 2);
+            circle(44, 32, 2.2f, "#262626");
+            circle(56, 32, 2.2f, "#262626");
+            line(50, 22, 50, 29, "#FFFFFF", 3.5f);
+            line(50, 23, 50, 28, red, 1.8f);
+            // Gold crown with jewels
+            poly(new float[]{36, 24, 64, 24, 58, 8, 50, 2, 42, 8}, gold);
+            line(36, 24, 64, 24, deep, 3);
+            circle(50, 14, 3.5f, red);
+            circle(42, 19, 2.8f, "#177A2E");
+            circle(58, 19, 2.8f, "#177A2E");
+        }
+
+        private void drawNandi() {
+            String body = "#F5EFE0", shade = "#D8C9A8", grey = "#8A7A5C",
+                    red = "#C21807", gold = "#F2B01E", black = "#2B2B33";
+            // Shiva lingam on its pedestal (right), white tripundra
+            poly(new float[]{76, 88, 98, 88, 94, 78, 80, 78}, grey);
+            roundRect(81, 34, 93, 80, 6, black);
+            oval(81, 28, 93, 44, black);
+            line(83, 52, 91, 52, "#FFFFFF", 2.5f);
+            line(83, 58, 91, 58, "#FFFFFF", 2.5f);
+            line(83, 64, 91, 64, "#FFFFFF", 2.5f);
+            circle(87, 46, 2.5f, red);
+            // Tail curving down at the back (left), dark tuft
+            stroke(grey, 4);
+            Path tail = new Path();
+            tail.moveTo(x(16), y(52));
+            tail.cubicTo(x(4), y(62), x(6), y(80), x(12), y(88));
+            canvas.drawPath(tail, paint);
+            circle(12, 90, 4.5f, black);
+            // Lying body, hump, folded legs
+            oval(12, 48, 68, 86, body);
+            circle(56, 50, 13, body);
+            roundRect(20, 80, 42, 90, 5, shade);
+            roundRect(48, 80, 70, 90, 5, shade);
+            line(16, 92, 96, 92, shade, 3);
+            // Red-and-gold blanket on the back
+            roundRect(28, 50, 52, 70, 6, red);
+            line(28, 66, 52, 66, gold, 3);
+            circle(40, 58, 4, gold);
+            // Head facing the lingam, horns, ears, muzzle, eye
+            stroke(grey, 4.5f);
+            Path hornL = new Path();
+            hornL.moveTo(x(62), y(38));
+            hornL.quadTo(x(54), y(24), x(62), y(16));
+            canvas.drawPath(hornL, paint);
+            Path hornR = new Path();
+            hornR.moveTo(x(74), y(38));
+            hornR.quadTo(x(82), y(24), x(74), y(16));
+            canvas.drawPath(hornR, paint);
+            oval(52, 40, 64, 50, shade);
+            oval(72, 40, 84, 50, shade);
+            oval(56, 32, 80, 66, body);
+            oval(62, 52, 78, 66, "#EFD9C0");
+            circle(66, 59, 1.8f, grey);
+            circle(74, 59, 1.8f, grey);
+            circle(64, 45, 2.4f, "#262626");
+            // Tilak on the forehead, red collar with gold bell
+            line(68, 36, 68, 43, "#FFFFFF", 3.5f);
+            line(68, 37, 68, 42, red, 1.8f);
+            stroke(red, 4);
+            canvas.drawArc(new RectF(x(54), y(48), x(82), y(78)),
+                    15, 130, false, paint);
+            circle(68, 76, 4.5f, gold);
+        }
     }
 }

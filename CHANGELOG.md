@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.2.1 — 2026-12-23
+
+- **Monthly Chathurthi vs annual Vinayagar Chaturthi**: the monthly
+  valarpirai Chathurthi was labelled "Vinayagar Chaturthi" with the
+  same big elephant as the annual festival. It is now "Chathurthi"
+  (சதுர்த்தி) with a smaller mouse picture every month; only the
+  Avani festival is "Vinayagar Chaturthi" with the big elephant,
+  once a year. Sankatahara Chaturthi also uses the mouse. Kshaya
+  (skipped-at-sunrise) Chathurthis are now filled in and repeat
+  thithis de-duplicated, so Chathurthi shows every month and
+  Vinayagar Chaturthi exactly once a year (unit-tested 2024-2030;
+  previously missing e.g. Apr/Jul 2026 and Sep 2029).
+- **Subamuhurtham marriage picture**: the heart is replaced by a
+  bride+groom picture in the corner box and detail chip, and a big
+  bride picture in the calendar cell.
+- **Hanuman Jayanthi / Pradhosham pictures**: no more monkey/bull
+  emoji in cells — Hanuman is hand-drawn in code (gold crown, mace,
+  curved tail) and Pradhosham shows Nandi lying before a Shiva
+  lingam, also drawn in code. No copied photos/artwork.
+- Monthly Chathurthi dates added to the viratha corner box and the
+  monthly summary.
+
 ## 2.2.0 — 2026-12-23
 
 - **Cells replicate the printed wall-calendar sheet for all months**:
