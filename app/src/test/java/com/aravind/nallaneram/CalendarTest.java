@@ -206,6 +206,47 @@ public class CalendarTest {
                         && !hasTamil(Strings.SUBAMUHURTHAM[Strings.EN])
                         && !hasLatin(Strings.KARINAAL_L[Strings.TA]));
 
+
+        // Header fit for every month/language (v2.0.2): enumerate the
+        // exact two centred header lines MainActivity builds, 2024-2035.
+        // Longest seen: "SEPTEMBER 2024" (14) and Tanglish
+        // "Sri Virodhikirudhu \u2022 Karthigai - Margazhi" (41); bounds
+        // below are what the fixed 24sp/14sp + manual shrink fit in the
+        // full-width band. Weekday Tamil names max 8 chars at fixed 9sp.
+        boolean headerFit = true;
+        for (int lang = 0; lang < 3; lang++) {
+            for (int y = 2024; y <= 2035; y++) {
+                for (int m = 1; m <= 12; m++) {
+                    java.util.Calendar c = java.util.Calendar.getInstance();
+                    c.set(y, m - 1, 1);
+                    int dim = c.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+                    TamilCalendar.TamilDate f = TamilCalendar.convert(y, m, 1);
+                    TamilCalendar.TamilDate l = TamilCalendar.convert(y, m, dim);
+                    String greg = Strings.GREG_MONTHS[lang][m - 1];
+                    if (lang != Strings.TA) {
+                        greg = greg.toUpperCase(java.util.Locale.ENGLISH);
+                    }
+                    String line1 = greg + " " + y;
+                    String mm1 = Strings.TAMIL_MONTHS[lang][f.monthIndex];
+                    String mm2 = Strings.TAMIL_MONTHS[lang][l.monthIndex];
+                    String line2 = Strings.SRI[lang] + " "
+                            + Strings.yearName(lang, l) + " \u2022 "
+                            + (mm1.equals(mm2) ? mm1 : mm1 + " - " + mm2);
+                    if (line1.length() > 16 || line2.length() > 44) {
+                        headerFit = false;
+                        System.out.println("HEADER TOO LONG: " + line1
+                                + " | " + line2);
+                    }
+                }
+            }
+        }
+        check("Header lines fit all months/languages 2024-2035", headerFit);
+        boolean weekdayFit = true;
+        for (String w : Panchangam.WEEKDAYS_TAMIL) {
+            if (w.length() > 8) weekdayFit = false;
+        }
+        check("Weekday Tamil names fit cell at 9sp", weekdayFit);
+
         System.out.println(failures == 0 ? "ALL TESTS PASSED" : failures + " FAILURES");
         if (failures > 0) System.exit(1);
     }

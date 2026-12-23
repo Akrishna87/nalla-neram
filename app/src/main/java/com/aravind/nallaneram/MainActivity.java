@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -482,6 +483,8 @@ public class MainActivity extends Activity {
         String m2 = Strings.TAMIL_MONTHS[lang][last.monthIndex];
         headerYear.setText(Strings.SRI[lang] + " " + Strings.yearName(lang, last)
                 + " \u2022 " + (m1.equals(m2) ? m1 : m1 + " - " + m2));
+        refit(headerMonth);
+        refit(headerYear);
 
         grid.removeAllViews();
         int firstDow = cal.get(Calendar.DAY_OF_WEEK) - 1; // 0=Sun
@@ -928,22 +931,42 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Single line that auto-shrinks (maxSp down to minSp, fixed sizes
-     * ignoring the user's text-size setting so the sheet header/weekday
-     * row can never overflow) to fit its bounded width.
-     * Callers must give the view a bounded width (matchWrap() inside a
-     * weighted column) — with wrap-content width the text would overflow
-     * and draw over neighbouring views instead of shrinking. No
-     * ellipsize: it can stop the framework auto-sizer from shrinking,
-     * and the min sizes are chosen so the longest month/year/weekday
-     * names fit even on narrow phones.
+     * Single line that shrinks to fit its bounded width. Manual paint
+     * measurement, not framework auto-size: auto-size did not shrink on
+     * Aravind's phone (v2.0.1 header clipped). Fixed sizes ignoring the
+     * user's text-size setting so the sheet header/weekday row can
+     * never overflow. Refit runs on layout and whenever refit() is
+     * called after setText (month navigation).
      */
-    private void fitSingleLine(TextView t, int maxSp, int minSp) {
+    private final java.util.Map<TextView, int[]> fitSpecs =
+            new java.util.HashMap<>();
+
+    private void fitSingleLine(final TextView t, int maxSp, int minSp) {
         t.setSingleLine(true);
         t.setIncludeFontPadding(false);
-        int max = Math.max(minSp, maxSp);
-        t.setAutoSizeTextTypeUniformWithConfiguration(
-                minSp, max, 1, TypedValue.COMPLEX_UNIT_SP);
+        t.setTextSize(maxSp);
+        fitSpecs.put(t, new int[]{maxSp, minSp});
+        t.addOnLayoutChangeListener((v, l, top, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol) refit(t);
+        });
+    }
+
+    private void refit(final TextView t) {
+        final int[] spec = fitSpecs.get(t);
+        if (spec == null) return;
+        t.post(() -> {
+            int w = t.getWidth() - t.getPaddingLeft() - t.getPaddingRight();
+            if (w <= 0 || t.getText() == null) return;
+            float maxPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
+                    spec[0], getResources().getDisplayMetrics());
+            float minPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
+                    spec[1], getResources().getDisplayMetrics());
+            Paint paint = new Paint(t.getPaint());
+            paint.setTextSize(maxPx);
+            float tw = paint.measureText(t.getText().toString());
+            float sizePx = tw > w ? Math.max(minPx, maxPx * w / tw) : maxPx;
+            t.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx);
+        });
     }
 
     private View spacer(int h) {
