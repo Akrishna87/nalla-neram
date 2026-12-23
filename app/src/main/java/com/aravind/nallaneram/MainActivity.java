@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Nalla Neram v2.0.1 — traditional Tamil wall-calendar look: blue header
+ * Nalla Neram v2.0.2 — traditional Tamil wall-calendar look: blue header
  * band (English + Tamil month, Tamil year name, Tamil months spanned),
  * pastel weekday row, white cells with gold borders, big purple English
  * date (red Sundays/holidays), green Tamil date bottom-right, thithi
@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
     private int viewYear, viewMonth1;
     private int selYear, selMonth1, selDay;
     private LinearLayout root;
-    private TextView headerMonth, headerYear, headerTamilMonths;
+    private TextView headerMonth, headerYear;
     private GridLayout grid;
     private LinearLayout infoBox, detailBox, summaryBox;
 
@@ -369,53 +369,43 @@ public class MainActivity extends Activity {
         sheet.setBackground(frame);
         sheet.setElevation(dp(3));
 
-        // Blue header band: ‹ DECEMBER டிசம்பர் 2026   ஸ்ரீ பராபவ / கார்த்திகை - மார்கழி ›
+        // Blue header band, centred lines only (no side-by-side columns,
+        // which clipped on narrow phones in v2.0/v2.0.1):
+        //   ‹        DECEMBER 2026        ›
+        //        Sri Parabhava \u2022 Karthigai - Margazhi
+        // Fixed text sizes (not textScale) + auto-shrink as a safety net:
+        // longest line 1 is "SEPTEMBER 2026" / "\u0b9a\u0bc6\u0baa\u0bcd\u0b9f\u0bae\u0bcd\u0baa\u0bb0\u0bcd 2026",
+        // longest line 2 ~38 chars, both fit the full band width.
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(2), dp(10), dp(2), dp(10));
         head.setBackgroundColor(SHEET_BLUE);
 
-        Button prev = navBtn("‹");
+        Button prev = navBtn("\u2039");
         prev.setOnClickListener(v -> shiftMonth(-1));
         head.addView(prev);
 
-        // Left/right columns share the band by weight and every line is
-        // MATCH_PARENT + auto-shrink, so long month/year names (e.g.
-        // "SEPTEMBER செப்டம்பர் 2026" / "Karthigai - Margazhi") shrink to
-        // fit their own column instead of drawing over the other side.
-        LinearLayout left = new LinearLayout(this);
-        left.setOrientation(LinearLayout.VERTICAL);
-        left.setPadding(0, 0, dp(6), 0);
-        headerMonth = tv("", 20, Color.WHITE);
+        LinearLayout centre = new LinearLayout(this);
+        centre.setOrientation(LinearLayout.VERTICAL);
+        centre.setGravity(Gravity.CENTER);
+        headerMonth = tv("", 24, Color.WHITE);
+        headerMonth.setTextSize(24);
         headerMonth.setTypeface(Typeface.DEFAULT_BOLD);
-        headerMonth.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        fitSingleLine(headerMonth, 20, 10);
-        left.addView(headerMonth, matchWrap());
-        TextView appName = tv(Strings.TITLE[lang], 11, Color.parseColor("#CFE2FF"));
-        appName.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        fitSingleLine(appName, 11, 8);
-        left.addView(appName, matchWrap());
-        head.addView(left, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1.55f));
-
-        LinearLayout right = new LinearLayout(this);
-        right.setOrientation(LinearLayout.VERTICAL);
-        right.setGravity(Gravity.END);
-        headerYear = tv("", 16, Color.WHITE);
+        headerMonth.setGravity(Gravity.CENTER);
+        fitSingleLine(headerMonth, 24, 14);
+        centre.addView(headerMonth, matchWrap());
+        headerYear = tv("", 14, Color.parseColor("#E3EEFF"));
+        headerYear.setTextSize(14);
         headerYear.setTypeface(Typeface.DEFAULT_BOLD);
-        headerYear.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        fitSingleLine(headerYear, 16, 9);
-        right.addView(headerYear, matchWrap());
-        headerTamilMonths = tv("", 14, Color.WHITE);
-        headerTamilMonths.setTypeface(Typeface.DEFAULT_BOLD);
-        headerTamilMonths.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        fitSingleLine(headerTamilMonths, 14, 9);
-        right.addView(headerTamilMonths, matchWrap());
-        head.addView(right, new LinearLayout.LayoutParams(0,
+        headerYear.setGravity(Gravity.CENTER);
+        headerYear.setPadding(0, dp(2), 0, 0);
+        fitSingleLine(headerYear, 14, 9);
+        centre.addView(headerYear, matchWrap());
+        head.addView(centre, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Button next = navBtn("›");
+        Button next = navBtn("\u203a");
         next.setOnClickListener(v -> shiftMonth(1));
         head.addView(next);
         sheet.addView(head);
@@ -427,7 +417,7 @@ public class MainActivity extends Activity {
             LinearLayout c = new LinearLayout(this);
             c.setOrientation(LinearLayout.VERTICAL);
             c.setGravity(Gravity.CENTER);
-            c.setPadding(dp(1), dp(4), dp(1), dp(4));
+            c.setPadding(0, dp(4), 0, dp(4));
             GradientDrawable g = new GradientDrawable();
             g.setColor(DOW_PASTEL[i]);
             g.setStroke(1, CELL_BORDER);
@@ -437,14 +427,19 @@ public class MainActivity extends Activity {
             // வியாழன்) shrink inside their own cell, never clip into
             // the neighbouring day.
             TextView en = tv(DOW_EN[i], 11, col);
+            en.setTextSize(11);
             en.setTypeface(Typeface.DEFAULT_BOLD);
             en.setGravity(Gravity.CENTER);
             fitSingleLine(en, 11, 8);
             c.addView(en, matchWrap());
-            TextView ta = tv(Panchangam.WEEKDAYS_TAMIL[i], 10, col);
+            // Fixed 9sp (ignores textScale): \u0b9a\u0bc6\u0bb5\u0bcd\u0bb5\u0bbe\u0baf\u0bcd / \u0bb5\u0bbf\u0baf\u0bbe\u0bb4\u0ba9\u0bcd
+            // fit a ~1/7-width cell at 9sp; auto-shrink to 7sp is backup.
+            TextView ta = tv(Panchangam.WEEKDAYS_TAMIL[i], 9, col);
+            ta.setTextSize(9);
             ta.setTypeface(Typeface.DEFAULT_BOLD);
             ta.setGravity(Gravity.CENTER);
-            fitSingleLine(ta, 10, 7);
+            ta.setLetterSpacing(-0.04f);
+            fitSingleLine(ta, 9, 7);
             c.addView(ta, matchWrap());
             dow.addView(c, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -480,13 +475,13 @@ public class MainActivity extends Activity {
         TamilCalendar.TamilDate first = TamilCalendar.convert(viewYear, viewMonth1, 1);
         TamilCalendar.TamilDate last = TamilCalendar.convert(viewYear, viewMonth1, daysInMonth);
 
-        headerMonth.setText(Strings.GREG_MONTHS[Strings.EN][viewMonth1 - 1]
-                .toUpperCase(Locale.ENGLISH) + " "
-                + Strings.GREG_MONTHS[Strings.TA][viewMonth1 - 1] + " " + viewYear);
-        headerYear.setText(Strings.SRI[lang] + " " + Strings.yearName(lang, last));
+        String greg = Strings.GREG_MONTHS[lang][viewMonth1 - 1];
+        if (lang != Strings.TA) greg = greg.toUpperCase(Locale.ENGLISH);
+        headerMonth.setText(greg + " " + viewYear);
         String m1 = Strings.TAMIL_MONTHS[lang][first.monthIndex];
         String m2 = Strings.TAMIL_MONTHS[lang][last.monthIndex];
-        headerTamilMonths.setText(m1.equals(m2) ? m1 : m1 + " - " + m2);
+        headerYear.setText(Strings.SRI[lang] + " " + Strings.yearName(lang, last)
+                + " \u2022 " + (m1.equals(m2) ? m1 : m1 + " - " + m2));
 
         grid.removeAllViews();
         int firstDow = cal.get(Calendar.DAY_OF_WEEK) - 1; // 0=Sun
@@ -933,8 +928,9 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Single line that auto-shrinks (maxSp down to minSp, honouring the
-     * user's text-size setting at the top end) to fit its bounded width.
+     * Single line that auto-shrinks (maxSp down to minSp, fixed sizes
+     * ignoring the user's text-size setting so the sheet header/weekday
+     * row can never overflow) to fit its bounded width.
      * Callers must give the view a bounded width (matchWrap() inside a
      * weighted column) — with wrap-content width the text would overflow
      * and draw over neighbouring views instead of shrinking. No
@@ -945,7 +941,7 @@ public class MainActivity extends Activity {
     private void fitSingleLine(TextView t, int maxSp, int minSp) {
         t.setSingleLine(true);
         t.setIncludeFontPadding(false);
-        int max = Math.max(minSp, Math.round(maxSp * textScale));
+        int max = Math.max(minSp, maxSp);
         t.setAutoSizeTextTypeUniformWithConfiguration(
                 minSp, max, 1, TypedValue.COMPLEX_UNIT_SP);
     }

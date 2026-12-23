@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.2 — 2026-12-23
+
+- Header clipping fixed properly: the blue band no longer uses
+  side-by-side columns (which still cut "Karthigai" to "i" and hid the
+  year on Aravind's phone in v2.0.1). It is now two centred full-width
+  lines — "DECEMBER 2026" big, "Sri Parabhava \u2022 Karthigai - Margazhi"
+  smaller, in the selected language — with nav arrows at the sides,
+  fixed text sizes and auto-shrink as backup. Weekday Tamil names
+  (\u0b9a\u0bc6\u0bb5\u0bcd\u0bb5\u0bbe\u0baf\u0bcd) reduced to fixed 9sp so they fit their cell.
+
 ## 2.0.1 — 2026-12-23
 
 - Header overlap fix: the blue band's left (month + year) and right
