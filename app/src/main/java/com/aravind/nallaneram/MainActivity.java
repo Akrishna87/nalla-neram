@@ -29,14 +29,17 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Nalla Neram v2.2.1 — traditional Tamil wall-calendar look: blue header
+ * Nalla Neram v2.3.0 — traditional Tamil wall-calendar look: blue header
  * band (English + Tamil month, Tamil year name, Tamil months spanned),
  * pastel weekday row, white cells with gold borders, big purple English
  * date (red Sundays/holidays), green Tamil date bottom-right, thithi
  * top-left, festival name and drawn symbols (● Amavasai, ○ Pournami,
- * ■ Ashtami, ▲ Navami, ☀ karinaal, bride+groom subamuhurtham;
- * Hanuman Jayanthi and Pradhosham get hand-drawn figures in code:
- * Hanuman with crown and mace, Nandi before a Shiva lingam). Selecting a day
+ * ■ Ashtami, ▲ Navami, ☀ karinaal; subamuhurtham and Panguni Uthiram
+ * show a hand-drawn Hindu marriage couple, never a Christian
+ * bride/groom; no animal emoji stands in for a god — Vinayagar,
+ * monthly Chathurthi (modakam), Murugan days (Vel), Hanuman,
+ * Pradhosham (Nandi before a Shiva lingam) and Maattu Pongal
+ * (decorated cow) are hand-drawn figures in code). Selecting a day
  * shows panchangam / nalla neram / vasthu details below the sheet.
  * All artwork is simple shapes/text drawn in code — no copied images.
  * Plain Java, UI in code, offline, zero permissions.
@@ -755,7 +758,8 @@ public class MainActivity extends Activity {
                     label += " " + Strings.SUBAMUHURTHAM_CELL_ICON;
                 if (kari) label += " \u2600";
             } else if (suba) {
-                // Marriage picture, not a heart (Aravind, v2.2.1)
+                // Hindu kalyanam couple drawn below, not a heart and
+                // not a Christian bride (Aravind, v2.3.0)
                 icon = Strings.SUBAMUHURTHAM_CELL_ICON;
                 iconColor = Color.parseColor("#C2185B");
                 label = Strings.SUBAMUHURTHAM[lang];
@@ -767,20 +771,19 @@ public class MainActivity extends Activity {
                 iconColor = Color.parseColor("#E87722");
                 label = Strings.KARINAAL_L[lang];
             }
-            // Hanuman / Pradhosham: hand-drawn figure in code (no
-            // monkey/bull emoji, no copied photo). Monthly Chathurthi
-            // gets a smaller picture than the annual Vinayagar festival.
-            boolean drawnHanuman = "HANUMAN_JAYANTHI".equals(festCode);
-            boolean drawnNandi = "PRADOSHAM".equals(festCode);
-            if (drawnHanuman || drawnNandi) {
-                DeityIconView figure = new DeityIconView(this,
-                        drawnHanuman ? DeityIconView.HANUMAN : DeityIconView.NANDI);
+            // Hand-drawn figures in code (no animal emoji for a god,
+            // no copied photo, Aravind v2.3.0): Vinayagar deity,
+            // modakam for monthly Chathurthi, Vel for Murugan days,
+            // Hanuman, Nandi+lingam, Hindu couple for kalyanam days,
+            // decorated cow for Maattu Pongal (cattle honoured).
+            int drawn = DeityIconView.kindFor(festCode, suba);
+            if (drawn >= 0) {
+                DeityIconView figure = new DeityIconView(this, drawn);
                 figure.setContentDescription(label);
                 c.addView(figure, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             } else {
-                int iconSp = ("CHATHURTHI".equals(festCode)
-                        || "SANKATAHARA_CHATURTHI".equals(festCode)) ? 24 : 32;
+                int iconSp = 32;
                 TextView bigIcon = tv(icon, iconSp, iconColor);
                 bigIcon.setTextSize(iconSp);
                 bigIcon.setGravity(Gravity.CENTER);
@@ -1176,13 +1179,39 @@ public class MainActivity extends Activity {
 
     /**
      * Hand-drawn deity picture for a calendar cell, in code only — no
-     * copied photo/artwork and no animal emoji (Aravind, v2.2.1):
-     * Hanuman with gold crown, mace (gada) and curved tail for Hanuman
-     * Jayanthi; Nandi lying before a Shiva lingam for Pradhosham.
+     * copied photo/artwork, no animal emoji standing in for a god and
+     * no Christian bride/groom for Hindu marriage (Aravind, v2.3.0):
+     * Vinayagar deity (elephant head, crown, trunk, modakam, seated
+     * human body), modakam plate for monthly Chathurthi, Vel spear
+     * for Murugan days, Hanuman with crown and mace, Nandi before a
+     * Shiva lingam, Hindu kalyanam couple (red/gold saree + thali,
+     * veshti/angavastram, garlands, kalasam), and a decorated cow for
+     * Maattu Pongal (the cattle the festival itself honours).
      * Drawn in a 0..100 unit box, centred in whatever cell size given.
      */
     static final class DeityIconView extends View {
-        static final int HANUMAN = 0, NANDI = 1;
+        static final int HANUMAN = 0, NANDI = 1, VINAYAGAR = 2,
+                MODAKAM = 3, VEL = 4, HINDU_COUPLE = 5, MAATTU_COW = 6;
+
+        /** Drawn figure for a cell, or -1 for a text/emoji picture. */
+        static int kindFor(String festCode, boolean subamuhurtham) {
+            if (festCode == null) return subamuhurtham ? HINDU_COUPLE : -1;
+            switch (festCode) {
+                case "HANUMAN_JAYANTHI": return HANUMAN;
+                case "PRADOSHAM": return NANDI;
+                case "VINAYAGAR_CHATURTHI_FEST": return VINAYAGAR;
+                case "CHATHURTHI":
+                case "SANKATAHARA_CHATURTHI": return MODAKAM;
+                case "VISAKAM":
+                case "VAIKASI_VISAKAM":
+                case "SASHTI":
+                case "KANDA_SASHTI":
+                case "THAI_POOSAM": return VEL;
+                case "PANGUNI_UTHIRAM": return HINDU_COUPLE;
+                case "MAATTU_PONGAL": return MAATTU_COW;
+                default: return -1;
+            }
+        }
         private final int kind;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float cx, cy, u; // centre + unit size in px
@@ -1244,7 +1273,15 @@ public class MainActivity extends Activity {
             cy = getHeight() / 2f;
             u = Math.min(getWidth(), getHeight());
             if (u <= 0) return;
-            if (kind == HANUMAN) drawHanuman(); else drawNandi();
+            switch (kind) {
+                case HANUMAN: drawHanuman(); break;
+                case VINAYAGAR: drawVinayagar(); break;
+                case MODAKAM: drawModakam(); break;
+                case VEL: drawVel(); break;
+                case HINDU_COUPLE: drawHinduCouple(); break;
+                case MAATTU_COW: drawMaattuCow(); break;
+                default: drawNandi(); break;
+            }
         }
 
         private void drawHanuman() {
@@ -1357,5 +1394,230 @@ public class MainActivity extends Activity {
                     15, 130, false, paint);
             circle(68, 76, 4.5f, gold);
         }
+        private void drawVinayagar() {
+            String skin = "#B8B2C8", shade = "#8E87A8", pink = "#E8B7C8",
+                    gold = "#F2B01E", deep = "#C75B12", red = "#C21807",
+                    cream = "#FFF3D6";
+            // Seated base / pedestal and crossed legs in red dhoti
+            roundRect(14, 88, 86, 96, 4, "#8A5A00");
+            oval(16, 72, 84, 92, red);
+            line(20, 84, 80, 84, gold, 3);
+            circle(28, 84, 5, skin);
+            circle(72, 84, 5, skin);
+            // Human torso with round belly, sacred thread, necklace
+            oval(32, 50, 68, 82, skin);
+            oval(40, 58, 60, 78, cream);
+            line(38, 54, 62, 76, "#FFFFFF", 3);
+            stroke(gold, 3);
+            canvas.drawArc(new RectF(x(40), y(48), x(60), y(66)),
+                    20, 140, false, paint);
+            circle(50, 65, 3.5f, red);
+            // Arms: one raised in blessing, one holding modakam bowl
+            line(36, 56, 22, 44, skin, 9);
+            circle(21, 42, 6, pink);
+            line(64, 56, 78, 66, skin, 9);
+            circle(79, 67, 5.5f, skin);
+            oval(68, 68, 90, 78, gold);
+            poly(new float[]{74, 70, 79, 60, 84, 70}, cream);
+            circle(79, 59, 2.5f, deep);
+            // Big deity ears with pink inner ear
+            oval(14, 24, 36, 54, skin);
+            oval(64, 24, 86, 54, skin);
+            oval(20, 30, 32, 48, pink);
+            oval(68, 30, 80, 48, pink);
+            // Elephant head of the deity, forehead tilak
+            oval(32, 18, 68, 54, skin);
+            line(50, 24, 50, 32, "#FFFFFF", 4);
+            line(50, 25, 50, 31, red, 2);
+            circle(42, 36, 2.4f, "#262626");
+            circle(58, 36, 2.4f, "#262626");
+            // Small white tusks either side of the trunk
+            poly(new float[]{38, 48, 42, 48, 39, 58}, "#FFFFFF");
+            poly(new float[]{58, 48, 62, 48, 61, 58}, "#FFFFFF");
+            // Trunk curving down and toward the modakam bowl
+            stroke(skin, 11);
+            Path trunk = new Path();
+            trunk.moveTo(x(50), y(42));
+            trunk.cubicTo(x(50), y(58), x(58), y(66), x(70), y(66));
+            canvas.drawPath(trunk, paint);
+            stroke(shade, 2.5f);
+            Path trunkLine = new Path();
+            trunkLine.moveTo(x(50), y(48));
+            trunkLine.cubicTo(x(52), y(60), x(60), y(64), x(68), y(64));
+            canvas.drawPath(trunkLine, paint);
+            // Gold crown with jewels
+            poly(new float[]{36, 22, 64, 22, 58, 6, 50, 0, 42, 6}, gold);
+            line(36, 22, 64, 22, deep, 3);
+            circle(50, 12, 3.5f, red);
+            circle(42, 17, 2.8f, "#177A2E");
+            circle(58, 17, 2.8f, "#177A2E");
+        }
+
+        private void drawModakam() {
+            String cream = "#FFF3D6", gold = "#F2B01E", deep = "#C75B12";
+            // Banana leaf under the plate
+            oval(6, 68, 94, 90, "#2E9E4F");
+            line(10, 79, 90, 79, "#177A2E", 2.5f);
+            // Brass plate with three modakams
+            oval(18, 66, 82, 84, gold);
+            oval(24, 68, 76, 80, "#D9940D");
+            float[] mx = {34, 50, 66};
+            for (float cxm : mx) {
+                poly(new float[]{cxm - 11, 70, cxm, 38, cxm + 11, 70}, cream);
+                line(cxm, 44, cxm - 6, 68, "#E4C98A", 2.5f);
+                line(cxm, 44, cxm + 6, 68, "#E4C98A", 2.5f);
+                circle(cxm, 37, 3, deep);
+            }
+            // Small oil lamp in front of the plate
+            poly(new float[]{38, 90, 62, 90, 56, 98, 44, 98}, "#8A5A00");
+            oval(46, 80, 54, 92, "#FFB300");
+            oval(48.5f, 84, 51.5f, 91, "#FFF3D6");
+        }
+
+        private void drawVel() {
+            String gold = "#F2B01E", deep = "#C75B12", red = "#C21807";
+            // Soft glow behind the spear head
+            circle(50, 34, 30, "#FFF0C2");
+            // Vel: leaf-shaped gold spear head with centre ridge
+            poly(new float[]{50, 2, 68, 30, 62, 58, 50, 66, 38, 58, 32, 30}, gold);
+            poly(new float[]{50, 10, 60, 32, 55, 54, 50, 58, 45, 54, 40, 32},
+                    "#FFD45E");
+            line(50, 8, 50, 62, deep, 3);
+            circle(50, 40, 4, red);
+            // Red cloth tied below the head, shaft and stand
+            poly(new float[]{40, 64, 60, 64, 66, 76, 50, 70, 34, 76}, red);
+            line(50, 66, 50, 92, "#8A5A00", 6);
+            roundRect(32, 90, 68, 97, 3, "#8A5A00");
+            line(34, 93, 66, 93, gold, 2.5f);
+        }
+
+        private void drawHinduCouple() {
+            String skin = "#C68642", skin2 = "#A96A32", hair = "#262626",
+                    red = "#C21807", gold = "#F2B01E", cream = "#FFF8E7",
+                    green = "#177A2E";
+            // Banana leaves behind the couple
+            oval(2, 18, 30, 78, "#2E9E4F");
+            oval(70, 18, 98, 78, "#2E9E4F");
+            line(16, 24, 16, 72, green, 2.5f);
+            line(84, 24, 84, 72, green, 2.5f);
+            // Bride (left): red saree with gold border, hair bun + flowers
+            poly(new float[]{14, 96, 42, 96, 38, 52, 20, 52}, red);
+            line(17, 90, 40, 90, gold, 4);
+            poly(new float[]{20, 52, 38, 52, 34, 72, 16, 66}, "#E03A1E");
+            line(20, 54, 34, 70, gold, 3);
+            circle(29, 40, 11, skin);
+            oval(18, 27, 40, 42, hair);
+            circle(18, 34, 6, hair);
+            circle(14, 30, 3, "#FF8A00");
+            circle(13, 37, 3, "#FFFFFF");
+            circle(15, 44, 3, "#FF8A00");
+            circle(29, 33, 2.5f, gold); // maang tikka / kumkum area
+            circle(29, 36, 1.8f, red);
+            circle(25, 41, 1.7f, hair);
+            circle(33, 41, 1.7f, hair);
+            // Thali (mangalsutra): yellow thread + gold pendant
+            stroke("#F2B01E", 2.5f);
+            canvas.drawArc(new RectF(x(21), y(46), x(37), y(64)),
+                    15, 150, false, paint);
+            poly(new float[]{26, 60, 32, 60, 29, 68}, gold);
+            circle(29, 59, 2.5f, gold);
+            // Groom (right): cream veshti gold border, bare chest,
+            // angavastram over shoulder, sacred thread, vibuthi
+            poly(new float[]{58, 96, 86, 96, 82, 68, 62, 68}, cream);
+            line(60, 90, 84, 90, gold, 4);
+            roundRect(60, 48, 84, 72, 8, skin2);
+            poly(new float[]{62, 48, 72, 48, 84, 68, 76, 72}, cream);
+            line(64, 50, 80, 68, gold, 3);
+            line(63, 52, 81, 70, "#FFFFFF", 2.5f);
+            circle(72, 36, 11, skin2);
+            oval(61, 23, 83, 36, hair);
+            line(66, 34, 78, 34, "#FFFFFF", 3);
+            circle(72, 37, 1.8f, red);
+            circle(68, 40, 1.7f, hair);
+            circle(76, 40, 1.7f, hair);
+            // Wedding garlands on both (marigold + white + green)
+            garland(29, 50);
+            garland(72, 50);
+            // Joined hands in the middle
+            line(38, 62, 48, 70, skin, 7);
+            line(62, 62, 52, 70, skin2, 7);
+            circle(50, 71, 5, skin);
+            // Kalasam with mango leaves and coconut at their feet
+            oval(40, 82, 60, 98, gold);
+            oval(44, 78, 56, 86, "#8A5A00");
+            circle(50, 76, 6, "#7A4A21");
+            oval(38, 66, 48, 80, green);
+            oval(52, 66, 62, 80, green);
+            oval(45, 62, 55, 78, "#2E9E4F");
+            circle(50, 90, 3, red);
+        }
+
+        private void garland(float cxg, float top) {
+            String[] cols = {"#FF8A00", "#FFFFFF", "#177A2E", "#F2B01E"};
+            for (int i = 0; i <= 8; i++) {
+                double a = Math.PI * (0.15 + 0.7 * i / 8.0);
+                float gx = cxg + (float) (Math.cos(a) * 11);
+                float gy = top + (float) (Math.sin(a) * 20);
+                circle(gx, gy, 3, cols[i % cols.length]);
+            }
+        }
+
+        private void drawMaattuCow() {
+            // Decorated cow honoured on Maattu Pongal (the cattle
+            // festival itself, not an animal standing in for a god).
+            String body = "#F5EFE0", shade = "#D8C9A8", brown = "#B07A45",
+                    red = "#C21807", gold = "#F2B01E", grey = "#8A7A5C";
+            // Tail with dark tuft
+            stroke(grey, 4);
+            Path tail = new Path();
+            tail.moveTo(x(14), y(44));
+            tail.cubicTo(x(4), y(56), x(6), y(78), x(12), y(88));
+            canvas.drawPath(tail, paint);
+            circle(12, 90, 4.5f, "#2B2B33");
+            // Legs with painted hooves
+            line(26, 74, 24, 94, body, 8);
+            line(38, 74, 38, 94, shade, 8);
+            line(62, 74, 62, 94, shade, 8);
+            line(74, 74, 76, 94, body, 8);
+            line(20, 95, 28, 95, red, 4);
+            line(72, 95, 80, 95, red, 4);
+            // Body, hump, brown patch, decorated blanket
+            oval(12, 40, 80, 80, body);
+            circle(66, 42, 12, body);
+            oval(24, 48, 46, 68, brown);
+            roundRect(40, 42, 62, 64, 6, red);
+            line(40, 59, 62, 59, gold, 3);
+            circle(51, 51, 4, gold);
+            // Head facing right, painted horns, ears, muzzle, eye
+            stroke(gold, 5);
+            Path hornL = new Path();
+            hornL.moveTo(x(74), y(34));
+            hornL.quadTo(x(66), y(18), x(74), y(10));
+            canvas.drawPath(hornL, paint);
+            Path hornR = new Path();
+            hornR.moveTo(x(88), y(34));
+            hornR.quadTo(x(96), y(18), x(88), y(10));
+            canvas.drawPath(hornR, paint);
+            circle(74, 12, 3.5f, red);
+            circle(88, 12, 3.5f, red);
+            oval(62, 36, 76, 46, shade);
+            oval(86, 36, 98, 46, shade);
+            oval(68, 28, 94, 62, body);
+            oval(74, 48, 90, 62, "#EFD9C0");
+            circle(78, 55, 1.8f, grey);
+            circle(86, 55, 1.8f, grey);
+            circle(76, 42, 2.4f, "#262626");
+            // Turmeric + kumkum on forehead, garland + bell at neck
+            circle(82, 34, 4, gold);
+            circle(82, 34, 2, red);
+            stroke(red, 4);
+            canvas.drawArc(new RectF(x(64), y(42), x(94), y(76)),
+                    15, 130, false, paint);
+            circle(70, 66, 3, "#FF8A00");
+            circle(76, 71, 3, "#FFFFFF");
+            circle(82, 73, 4.5f, gold);
+            circle(88, 71, 3, "#177A2E");
+        }
+
     }
 }

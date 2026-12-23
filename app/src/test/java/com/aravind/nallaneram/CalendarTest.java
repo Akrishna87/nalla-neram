@@ -355,18 +355,45 @@ public class CalendarTest {
                         .equals("\u0B9A\u0BA4\u0BC1\u0BB0\u0BCD\u0BA4\u0BCD\u0BA4\u0BBF")
                 && Strings.festival(Strings.EN, "VINAYAGAR_CHATURTHI_FEST")
                         .startsWith("Vinayagar Chaturthi"));
-        check("Annual keeps elephant, monthly mouse, no monkey for Hanuman",
+        // Respectful pictures (v2.3.0, Aravind): no animal emoji
+        // standing in for a god, Hindu marriage not Christian bride.
+        check("Vinayagar/Chathurthi/Visakam chips are symbols, not animals",
                 Strings.festivalIcon("VINAYAGAR_CHATURTHI_FEST")
-                        .equals("\uD83D\uDC18")
-                && Strings.festivalIcon("CHATHURTHI").equals("\uD83D\uDC2D")
+                        .equals("\uD83D\uDD49\uFE0F")
+                && Strings.festivalIcon("CHATHURTHI")
+                        .equals("\uD83E\uDE94")
                 && Strings.festivalIcon("SANKATAHARA_CHATURTHI")
-                        .equals("\uD83D\uDC2D")
-                && !Strings.festivalIcon("HANUMAN_JAYANTHI")
-                        .equals("\uD83D\uDC12"));
-        check("Subamuhurtham icon is marriage pair, not heart",
-                Strings.SUBAMUHURTHAM_ICON.equals("\uD83D\uDC70\uD83E\uDD35")
-                && Strings.SUBAMUHURTHAM_CELL_ICON.equals("\uD83D\uDC70")
-                && Strings.SUBAMUHURTHAM_ICON.indexOf("\u2665") < 0);
+                        .equals("\uD83E\uDE94")
+                && Strings.festivalIcon("VISAKAM").equals("\uD83D\uDD31")
+                && Strings.festivalIcon("VAIKASI_VISAKAM")
+                        .equals("\uD83D\uDD31")
+                && Strings.festivalIcon("PRADOSHAM").equals("\uD83D\uDD31")
+                && Strings.festivalIcon("MAATTU_PONGAL")
+                        .equals("\uD83C\uDF3E")
+                && Strings.festivalIcon("KRISHNA_JAYANTHI")
+                        .equals("\uD83E\uDE88"));
+        int[] banned = {0x1F418, 0x1F42D, 0x1F402, 0x1F99A, 0x1F412,
+                0x1F54A, 0x1F9AA, 0x1F95A, 0x1F470, 0x1F935, 0x2665,
+                0x1F48D, 0x1F57A};
+        boolean respectful = true;
+        java.util.List<String> allIcons = new java.util.ArrayList<>(
+                java.util.Arrays.asList(Strings.FESTIVAL_ICONS));
+        allIcons.add(Strings.SUBAMUHURTHAM_ICON);
+        allIcons.add(Strings.SUBAMUHURTHAM_CELL_ICON);
+        for (String icon : allIcons) {
+            for (int i = 0; i < icon.length();) {
+                int cp = icon.codePointAt(i);
+                i += Character.charCount(cp);
+                for (int b : banned) if (cp == b) respectful = false;
+                // Animal emoji blocks must not appear at all.
+                if ((cp >= 0x1F400 && cp <= 0x1F43F)
+                        || (cp >= 0x1F980 && cp <= 0x1F9AE)) respectful = false;
+            }
+        }
+        check("No animal/bride/groom/heart icon anywhere", respectful);
+        check("Subamuhurtham text icon is lamp, cell is drawn Hindu couple",
+                Strings.SUBAMUHURTHAM_ICON.equals("\uD83E\uDE94")
+                && Strings.SUBAMUHURTHAM_CELL_ICON.equals("\uD83E\uDE94"));
 
         System.out.println(failures == 0 ? "ALL TESTS PASSED" : failures + " FAILURES");
         if (failures > 0) System.exit(1);

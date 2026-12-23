@@ -667,30 +667,36 @@ final class Strings {
         "AADI_POORAM", "VARALAKSHMI", "CHITHRA_POURNAMI", "VAIKASI_VISAKAM",
         "AANI_THIRUMANJANAM", "VIJAYADASAMI",
     };
-    /** Small picture for the calendar cell, like the printed sheet's
-     *  festival image. Emoji drawn by the phone font; no copied artwork.
+    /** Small picture for chips/detail, like the printed sheet's
+     *  festival image. NO animal emoji standing in for a god and no
+     *  Christian bride/groom for Hindu marriage (Aravind, v2.3.0):
+     *  Vinayagar, monthly Chathurthi (modakam), Murugan days (Vel),
+     *  Hanuman, Pradhosham (Nandi+lingam), Panguni Uthiram and
+     *  subamuhurtham (Hindu couple) and Maattu Pongal (decorated cow,
+     *  the cattle honoured by the festival itself) are hand-drawn in
+     *  the cell; these text icons are respectful symbols only.
      *  Parallel to FESTIVAL_CODES. */
     static final String[] FESTIVAL_ICONS = {
         "\uD83C\uDF84", "\uD83C\uDF89", "\uD83C\uDDEE\uD83C\uDDF3",
         "\u270A", "\uD83C\uDDEE\uD83C\uDDF3", "\uD83D\uDCDA",
-        "\uD83D\uDD4A\uFE0F", "\uD83E\uDDD2", "\uD83E\uDD5A", "\u271D\uFE0F",
+        "\uD83D\uDE4F", "\uD83E\uDDD2", "\u271D\uFE0F", "\u271D\uFE0F",
         "\u262A\uFE0F", "\u262A\uFE0F", "\u262A\uFE0F", "\u262A\uFE0F", "\u262A\uFE0F",
-        "\uD83C\uDF3F", "\uD83D\uDD25", "\uD83C\uDF3E", "\uD83D\uDC02",
+        "\uD83C\uDF3F", "\uD83D\uDD25", "\uD83C\uDF3E", "\uD83C\uDF3E",
         "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67",
         "\uD83C\uDFFA", "\uD83C\uDF0A", "\uD83D\uDE4F", "\uD83C\uDF11",
-        "\uD83D\uDEAA", "\uD83D\uDD7A", "\uD83D\uDE4F",
-        "\uD83E\uDE94", "\uD83D\uDD31", "\uD83D\uDC8D", "\uD83C\uDF15",
+        "\uD83D\uDEAA", "\uD83D\uDD31", "\uD83D\uDE4F",
+        "\uD83E\uDE94", "\uD83D\uDD31", "\uD83E\uDE94", "\uD83C\uDF15",
         "\uD83D\uDD31", "\uD83C\uDFF9", "\u2638\uFE0F", "\uD83E\uDDF5",
-        "\uD83C\uDF3A", "\uD83D\uDC18", "\uD83E\uDDAA", "\uD83D\uDD31",
+        "\uD83C\uDF3A", "\uD83D\uDD49\uFE0F", "\uD83E\uDE88", "\uD83D\uDD31",
         "\uD83D\uDCDA", "\uD83C\uDFFA", "\uD83C\uDF86",
         "\uD83E\uDEB7", "\uD83D\uDE4F", "\uD83E\uDD32", "\uD83E\uDE94",
         "\uD83E\uDE99", "\uD83D\uDD49\uFE0F",
-        "\uD83D\uDC02\uD83D\uDD31", "\uD83C\uDF15", "\uD83C\uDF11", "\uD83D\uDD31",
-        "\uD83D\uDC2D", "\uD83D\uDC2D", "\u25A0", "\u25B2", "\u2B50",
-        "\uD83E\uDD9A", "\uD83C\uDF15", "\u2B50",
+        "\uD83D\uDD31", "\uD83C\uDF15", "\uD83C\uDF11", "\uD83D\uDD31",
+        "\uD83E\uDE94", "\uD83E\uDE94", "\u25A0", "\u25B2", "\u2B50",
+        "\uD83D\uDD31", "\uD83C\uDF15", "\u2B50",
         "\uD83C\uDF19", "\uD83C\uDFE0", "\u2600\uFE0F", "\u2600\uFE0F",
-        "\uD83C\uDF3A", "\uD83E\uDEB7", "\uD83C\uDF15", "\uD83E\uDD9A",
-        "\uD83D\uDD7A", "\uD83C\uDFF9",
+        "\uD83C\uDF3A", "\uD83E\uDEB7", "\uD83C\uDF15", "\uD83D\uDD31",
+        "\uD83D\uDD31", "\uD83C\uDFF9",
     };
     /** [code index][language] */
     static final String[][] FESTIVALS = {
@@ -852,11 +858,13 @@ final class Strings {
                 + "thenmerku ganamaana nilaiyaana moolaiyaagavum karudhappadugiradhu."};
     static final String[] SUBAMUHURTHAM = {
         "Subamuhurtham (approx)", "சுபமுகூர்த்தம் (தோராயமாக)", "Subamuhurtham (thoraayam)"};
-    /** Marriage picture for subamuhurtham (bride + groom), replacing
-     *  the old heart: full pair for boxes/chips, bride alone big in a
-     *  narrow calendar cell. */
-    static final String SUBAMUHURTHAM_ICON = "\uD83D\uDC70\uD83E\uDD35";
-    static final String SUBAMUHURTHAM_CELL_ICON = "\uD83D\uDC70";
+    /** Hindu marriage (kalyanam) for subamuhurtham: the calendar cell
+     *  shows a hand-drawn Hindu couple (bride in red/gold saree with
+     *  thali, groom in veshti/angavastram, garlands, kalasam) — never
+     *  a Christian bride/groom emoji or a heart (Aravind, v2.3.0).
+     *  Text boxes/chips use a lamp beside the label. */
+    static final String SUBAMUHURTHAM_ICON = "\uD83E\uDE94";
+    static final String SUBAMUHURTHAM_CELL_ICON = "\uD83E\uDE94";
     static final String[] KARINAAL_L = {
         "Karinaal", "கரிநாள்", "Karinaal"};
     static final String[] VIRATHA_DAYS = {

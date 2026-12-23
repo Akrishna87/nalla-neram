@@ -13,9 +13,15 @@ Android, fully offline.
   Festival/observance days show a big picture filling the cell
   (32sp emoji, e.g. 🎄 Christmas, 🪔 Karthigai Deepam, or drawn
   shapes ● Amavasai, ○ Pournami, ■ Ashtami, ▲ Navami, ★ Kiruthigai,
-  🌙 Chandra Darisanam, 👰 subamuhurtham, ☀ karinaal;
-  Hanuman Jayanthi and Pradhosham get hand-drawn figures — Hanuman
-  with crown and mace, Nandi before a Shiva lingam) with the English
+  🌙 Chandra Darisanam, ☀ karinaal; no animal emoji stands in for a
+  god and Hindu marriage is not shown as a Christian bride/groom —
+  Vinayagar (deity with crown, trunk and modakam), monthly
+  Chathurthi (modakam plate), Murugan days (Vel), Hanuman (crown
+  and mace), Pradhosham (Nandi before a Shiva lingam), Panguni
+  Uthiram and subamuhurtham (Hindu couple: red/gold saree with
+  thali, veshti/angavastram, garlands, kalasam) and Maattu Pongal
+  (decorated cow, the cattle the festival honours) are hand-drawn
+  figures) with the English
   date small at the top-right, like the printed sheet; plain days
   keep the huge centred purple date (red Sundays/major festivals).
   Viratha / subamuhurtham / karinaal corner boxes fill the empty

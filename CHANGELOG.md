@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.3.0 — 2026-12-23
+
+- **Respectful festival pictures (Aravind's correction)**: no animal
+  emoji standing in for a god, and Hindu marriage is not shown as a
+  Christian bride/groom. Audited all 70 festival icons:
+  - Vinayagar Chaturthi: elephant emoji → hand-drawn Vinayagar deity
+    (elephant head, gold crown, trunk to a modakam bowl, seated
+    human body); chip icon is now Om.
+  - Monthly Chathurthi / Sankatahara Chaturthi: mouse → hand-drawn
+    modakam plate on banana leaf with oil lamp; chip icon is a lamp.
+  - Visakam / Vaikasi Visakam / Sashti / Kanda Sashti / Thai Poosam:
+    peacock → hand-drawn Vel spear; chip icon is a trishul.
+  - Pradhosham chip: bull removed (cell already drawn Nandi before
+    a Shiva lingam). Hanuman stays hand-drawn, no monkey.
+  - Krishna Jayanthi: oyster → flute. Thiruvathirai / Aani
+    Thirumanjanam: dancing man → trishul. Gandhi Jayanti: dove →
+    folded hands. Easter: egg → cross. Panguni Uthiram: ring →
+    hand-drawn Hindu couple (below).
+  - Maattu Pongal: ox emoji → hand-drawn decorated cow (painted
+    horns, garland, bell) — the cattle the festival itself honours,
+    not an animal standing in for a god; chip icon is paddy.
+- **Subamuhurtham = Hindu kalyanam**: bride/groom emoji removed
+  everywhere. The cell shows a hand-drawn Hindu couple — bride in
+  red/gold saree with thali (mangalsutra), groom in cream
+  veshti/angavastram with sacred thread, both with wedding
+  garlands, banana leaves and a kalasam at their feet. Corner box
+  and detail chip use a lamp beside the label.
+- Christmas tree, Ramzan/Bakrid/Muharram crescent and Jain lotus
+  kept as they are. Unit test now bans animal, bride/groom, heart,
+  ring and dancer emoji in every icon.
+
 ## 2.2.1 — 2026-12-23
 
 - **Monthly Chathurthi vs annual Vinayagar Chaturthi**: the monthly
