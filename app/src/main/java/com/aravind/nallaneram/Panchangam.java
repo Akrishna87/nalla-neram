@@ -115,6 +115,7 @@ public final class Panchangam {
         public int nakshatraPada;    // 1..4
         public int yogamIndex;       // 0..26 into YOGAM
         public int karanamIndex;     // 0..6 movable, 7..10 fixed (Strings.KARANAM)
+        public int karanaHalf;       // 0..59, half-thithi index at sunrise
         public String yogamName, karanamName;
         /** Festival/observance codes (see Strings.FESTIVAL_CODES), not display text. */
         public List<String> festivals = new ArrayList<>();
@@ -150,6 +151,7 @@ public final class Panchangam {
         d.yogamIndex = (int) (Astro.norm360(sun + moon) / nakSpan) % 27;
         d.yogamName = YOGAM[d.yogamIndex];
         int karanaHalf = (int) (diff / 6.0); // 0..59
+        d.karanaHalf = karanaHalf;
         if (karanaHalf == 0) { d.karanamIndex = 7; d.karanamName = "Kimstughna"; }
         else if (karanaHalf >= 57) {
             d.karanamIndex = 8 + (karanaHalf - 57);
@@ -399,10 +401,10 @@ public final class Panchangam {
         long dayEnd = dayStart + 86400000L;
         long[] best = null;
         if (nakshatra > 0) {
-            best = spanNear(true, nakshatra, dayStart, dayEnd);
+            best = spanNear(SPAN_NAKSHATRA, nakshatra, dayStart, dayEnd);
         } else {
             for (int t : thithis) {
-                long[] span = spanNear(false, t, dayStart, dayEnd);
+                long[] span = spanNear(SPAN_THITHI, t, dayStart, dayEnd);
                 if (span == null) continue;
                 // Prefer the span that intersects this calendar day
                 // (the kshaya/vriddhi occurrence), else the closest.
@@ -419,27 +421,60 @@ public final class Panchangam {
         return 0;
     }
 
-    /** Interval where the thithi (isNakshatra=false, index 1..30) or
-     *  nakshatra (index 1..27) is active, nearest the given IST day.
-     *  Boundaries refined by bisection on the elongation / Moon
-     *  longitude; approximate like the rest of the panchangam. */
-    static long[] spanNear(boolean isNakshatra, int index, long dayStart, long dayEnd) {
-        double width = isNakshatra ? 360.0 / 27.0 : 12.0;
-        double startBoundary = (index - 1) * width;
+    // Span kinds for spanNear (v2.4.0 day detail page).
+    static final int SPAN_THITHI = 0;    // Moon-Sun elongation, 12 deg, index 1..30
+    static final int SPAN_NAKSHATRA = 1; // Moon longitude, 360/27 deg, index 1..27
+    static final int SPAN_YOGAM = 2;     // Sun+Moon longitude, 360/27 deg, index 0..26
+    static final int SPAN_KARANAM = 3;   // elongation half-thithi, 6 deg, index 0..59
+
+    /** Approx start/end of the thithi at sunrise on this date. */
+    public static long[] thithiSpan(Day d) {
+        return daySpan(d, SPAN_THITHI, d.thithiIndex);
+    }
+
+    /** Approx start/end of the nakshatram at sunrise on this date. */
+    public static long[] nakshatraSpan(Day d) {
+        return daySpan(d, SPAN_NAKSHATRA, d.nakshatraIndex);
+    }
+
+    /** Approx start/end of the yogam at sunrise on this date. */
+    public static long[] yogamSpan(Day d) {
+        return daySpan(d, SPAN_YOGAM, d.yogamIndex);
+    }
+
+    /** Approx start/end of the karanam at sunrise on this date. */
+    public static long[] karanamSpan(Day d) {
+        return daySpan(d, SPAN_KARANAM, d.karanaHalf);
+    }
+
+    private static long[] daySpan(Day d, int kind, int index) {
+        long dayStart = Astro.istMillis(d.year, d.month1, d.dayOfMonth, 0);
+        return spanNear(kind, index, dayStart, dayStart + 86400000L);
+    }
+
+    /** Interval where the thithi / nakshatra / yogam / karanam is
+     *  active, nearest the given IST day. Boundaries refined by
+     *  bisection on the elongation / longitudes; approximate like
+     *  the rest of the panchangam. */
+    static long[] spanNear(int kind, int index, long dayStart, long dayEnd) {
+        double width = kind == SPAN_THITHI ? 12.0
+                : kind == SPAN_KARANAM ? 6.0 : 360.0 / 27.0;
+        double startBoundary = kind == SPAN_YOGAM || kind == SPAN_KARANAM
+                ? index * width : (index - 1) * width;
         long step = 30L * 60 * 1000;
         long from = dayStart - 3L * 86400000L;
         long to = dayEnd + 3L * 86400000L;
         long[] best = null;
         long activeStart = -1;
-        boolean prevActive = spanActive(isNakshatra, startBoundary, width, from);
+        boolean prevActive = spanActive(kind, startBoundary, width, from);
         if (prevActive) activeStart = from;
         for (long t = from + step; t <= to; t += step) {
-            boolean active = spanActive(isNakshatra, startBoundary, width, t);
+            boolean active = spanActive(kind, startBoundary, width, t);
             if (active && !prevActive) {
-                activeStart = refineBoundary(isNakshatra, startBoundary, width,
+                activeStart = refineBoundary(kind, startBoundary, width,
                         t - step, t, true);
             } else if (!active && prevActive && activeStart >= 0) {
-                long end = refineBoundary(isNakshatra, startBoundary, width,
+                long end = refineBoundary(kind, startBoundary, width,
                         t - step, t, false);
                 long[] span = {activeStart, end};
                 if (best == null || spanDistance(span, dayStart, dayEnd)
@@ -451,20 +486,25 @@ public final class Panchangam {
         return best;
     }
 
-    private static boolean spanActive(boolean isNakshatra, double startBoundary,
+    private static boolean spanActive(int kind, double startBoundary,
                                       double width, long t) {
-        double value = isNakshatra
-                ? Astro.moonSidereal(t)
-                : Astro.norm360(Astro.moonSidereal(t) - Astro.sunSidereal(t));
+        double value;
+        if (kind == SPAN_NAKSHATRA) {
+            value = Astro.moonSidereal(t);
+        } else if (kind == SPAN_YOGAM) {
+            value = Astro.norm360(Astro.sunSidereal(t) + Astro.moonSidereal(t));
+        } else {
+            value = Astro.norm360(Astro.moonSidereal(t) - Astro.sunSidereal(t));
+        }
         return Astro.norm360(value - startBoundary) < width;
     }
 
-    private static long refineBoundary(boolean isNakshatra, double startBoundary,
+    private static long refineBoundary(int kind, double startBoundary,
                                        double width, long lo, long hi,
                                        boolean entering) {
         for (int i = 0; i < 24; i++) {
             long mid = (lo + hi) / 2;
-            boolean active = spanActive(isNakshatra, startBoundary, width, mid);
+            boolean active = spanActive(kind, startBoundary, width, mid);
             if (active == entering) hi = mid; else lo = mid;
         }
         return entering ? hi : lo;
@@ -1036,6 +1076,139 @@ final class Strings {
                 + "அச்சிட்ட நாட்காட்டிகளில் சில நிமிடங்கள் வேறுபடலாம் • பாரம்பரிய குறிப்பு மட்டுமே",
         "Panchangam Chennai sooriya udhayathirku thoraayamaaga kanakkidappattadhu • "
                 + "achitta naatkaattigalil sila nimidangal verupadalaam • paarambariya kurippu mattume"};
+
+
+    // ---- Full-screen day detail page (v2.4.0) ----
+    static final String[] DAY_DETAILS = {
+        "Day details", "நாள் விவரம்", "Naal Vivaram"};
+    static final String[] PREV_DAY = {
+        "Previous day", "முந்தைய நாள்", "Mundhaiya Naal"};
+    static final String[] NEXT_DAY = {
+        "Next day", "அடுத்த நாள்", "Adutha Naal"};
+    static final String[] OPEN_DAY_DETAILS = {
+        "Open full day details", "முழு நாள் விவரம் திறக்கவும்",
+        "Muzhu Naal Vivaram Thirakkavum"};
+    static final String[] FESTIVALS_L = {
+        "Festivals and observances", "பண்டிகைகள் மற்றும் விரதங்கள்",
+        "Pandigaigal Mattrum Virathangal"};
+    static final String[] VIRATHAM_L = {
+        "Fasting (viratham)", "விரதம்", "Viratham"};
+    static final String[] NO_SPECIAL = {
+        "No special festival or observance this day",
+        "இன்று சிறப்பு பண்டிகை அல்லது விரதம் இல்லை",
+        "Indru sirappu pandigai alladhu viratham illai"};
+    static final String[] SUNRISE_L = {
+        "Sunrise (Chennai, approx)", "சூரிய உதயம் (சென்னை, தோராயமாக)",
+        "Sooriya Udhayam (Chennai, thoraayam)"};
+    static final String[] SUNSET_L = {
+        "Sunset (Chennai, approx)", "சூரிய அஸ்தமனம் (சென்னை, தோராயமாக)",
+        "Sooriya Asthamanam (Chennai, thoraayam)"};
+    static final String[] SPECIAL_MARKERS_L = {
+        "Special markers", "சிறப்பு குறிப்புகள்", "Sirappu Kurippugal"};
+
+    /** Traditional fasting note for an observance code, or null when
+     *  the day is not traditionally a fasting day. Wording is a
+     *  reference note, not an instruction. */
+    static String virathamNote(int lang, String code) {
+        String[] note = null;
+        switch (code) {
+            case "EKADASI": case "VAIKUNTA_EKADASI":
+                note = new String[]{
+                    "Ekadasi fasting day (traditionally observed for Vishnu)",
+                    "ஏகாதசி விரத நாள் (பெருமாளுக்காக கடைப்பிடிக்கப்படுவது)",
+                    "Ekadasi viratha naal (Perumaalukkaaga kadaippidikkappaduvadhu)"};
+                break;
+            case "PRADOSHAM":
+                note = new String[]{
+                    "Pradosham fasting day (traditionally observed for Shiva, evening)",
+                    "பிரதோஷ விரத நாள் (சிவனுக்காக, மாலை நேரம்)",
+                    "Pradosha viratha naal (Sivanukkaaga, maalai neram)"};
+                break;
+            case "SASHTI": case "KANDA_SASHTI":
+                note = new String[]{
+                    "Sashti fasting day (traditionally observed for Murugan)",
+                    "சஷ்டி விரத நாள் (முருகனுக்காக கடைப்பிடிக்கப்படுவது)",
+                    "Sashti viratha naal (Muruganukkaaga kadaippidikkappaduvadhu)"};
+                break;
+            case "CHATHURTHI": case "SANKATAHARA_CHATURTHI":
+            case "VINAYAGAR_CHATURTHI_FEST":
+                note = new String[]{
+                    "Chathurthi fasting day (traditionally observed for Vinayagar)",
+                    "சதுர்த்தி விரத நாள் (விநாயகருக்காக கடைப்பிடிக்கப்படுவது)",
+                    "Chathurthi viratha naal (Vinayagarukkaaga kadaippidikkappaduvadhu)"};
+                break;
+            case "KIRUTHIGAI":
+                note = new String[]{
+                    "Kiruthigai fasting day (traditionally observed for Murugan)",
+                    "கிருத்திகை விரத நாள் (முருகனுக்காக கடைப்பிடிக்கப்படுவது)",
+                    "Kiruthigai viratha naal (Muruganukkaaga kadaippidikkappaduvadhu)"};
+                break;
+            case "POURNAMI": case "GURU_POURNAMI": case "BUDDHA_POURNAMI":
+            case "CHITHRA_POURNAMI": case "KARTHIGAI_DEEPAM":
+                note = new String[]{
+                    "Pournami fasting day (full moon, traditionally observed)",
+                    "பௌர்ணமி விரத நாள் (முழு நிலா நாள்)",
+                    "Pournami viratha naal (muzhu nilaa naal)"};
+                break;
+            case "AMAVASAI": case "AADI_AMAVASAI":
+                note = new String[]{
+                    "Amavasai day (new moon; traditionally for ancestors)",
+                    "அமாவாசை நாள் (முன்னோர்களுக்கான நாள்)",
+                    "Amavasai naal (munnorgalukkaana naal)"};
+                break;
+            case "VISAKAM": case "VAIKASI_VISAKAM":
+                note = new String[]{
+                    "Visakam fasting day (traditionally observed for Murugan)",
+                    "விசாக விரத நாள் (முருகனுக்காக கடைப்பிடிக்கப்படுவது)",
+                    "Visaka viratha naal (Muruganukkaaga kadaippidikkappaduvadhu)"};
+                break;
+            case "POOSAM": case "THAI_POOSAM":
+                note = new String[]{
+                    "Poosam fasting day (traditionally observed for Murugan)",
+                    "பூச விரத நாள் (முருகனுக்காக கடைப்பிடிக்கப்படுவது)",
+                    "Poosa viratha naal (Muruganukkaaga kadaippidikkappaduvadhu)"};
+                break;
+            case "THIRUVONAM": case "ONAM":
+                note = new String[]{
+                    "Thiruvonam day (traditionally observed for Vishnu)",
+                    "திருவோண நாள் (பெருமாளுக்காக கடைப்பிடிக்கப்படுவது)",
+                    "Thiruvona naal (Perumaalukkaaga kadaippidikkappaduvadhu)"};
+                break;
+            case "MAHA_SHIVARATRI":
+                note = new String[]{
+                    "Maha Shivaratri fasting day (traditionally observed for Shiva, night)",
+                    "மகா சிவராத்திரி விரத நாள் (சிவனுக்காக, இரவு நேரம்)",
+                    "Maha Shivaratri viratha naal (Sivanukkaaga, iravu neram)"};
+                break;
+            case "KRISHNA_JAYANTHI": case "RAMA_NAVAMI":
+                note = new String[]{
+                    "Fasting day (traditionally observed until the festival pooja)",
+                    "விரத நாள் (பண்டிகை பூஜை வரை கடைப்பிடிக்கப்படுவது)",
+                    "Viratha naal (pandigai poojai varai kadaippidikkappaduvadhu)"};
+                break;
+            case "VARALAKSHMI":
+                note = new String[]{
+                    "Varalakshmi vratham day (traditionally observed for Lakshmi)",
+                    "வரலட்சுமி விரத நாள் (லட்சுமிக்காக கடைப்பிடிக்கப்படுவது)",
+                    "Varalakshmi viratha naal (Lakshmikku kadaippidikkappaduvadhu)"};
+                break;
+            case "PARYUSHANA": case "SAMVATSARI":
+                note = new String[]{
+                    "Jain fasting period (Paryushana, traditionally observed)",
+                    "சமண விரத காலம் (பர்யூஷணம்)",
+                    "Samana viratha kaalam (Paryushanam)"};
+                break;
+            case "HANUMAN_JAYANTHI":
+                note = new String[]{
+                    "Hanuman Jayanthi day (traditionally observed for Hanuman)",
+                    "அனுமன் ஜெயந்தி நாள் (அனுமனுக்காக கடைப்பிடிக்கப்படுவது)",
+                    "Hanuman Jayanthi naal (Hanumanukkaaga kadaippidikkappaduvadhu)"};
+                break;
+            default:
+                return null;
+        }
+        return note[lang];
+    }
 
     // ---- Settings screen (shown Tamil + English together) ----
     static final String[] SETTINGS = {"Settings", "அமைப்புகள்", "Amaippugal"};

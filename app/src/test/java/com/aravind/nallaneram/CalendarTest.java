@@ -150,7 +150,10 @@ public class CalendarTest {
             Strings.FAVOURABLE, Strings.SOOLAM_L, Strings.PARIGARAM_L,
             Strings.PARIGARAM_NOTE, Strings.VASTHU_NOTE, Strings.YEAR_WORD,
             Strings.FOOTER, Strings.AMAVASAI, Strings.STARTS,
-            Strings.ENDS, Strings.APPROX_CHENNAI};
+            Strings.ENDS, Strings.APPROX_CHENNAI, Strings.DAY_DETAILS,
+            Strings.PREV_DAY, Strings.NEXT_DAY, Strings.OPEN_DAY_DETAILS,
+            Strings.FESTIVALS_L, Strings.VIRATHAM_L, Strings.NO_SPECIAL,
+            Strings.SUNRISE_L, Strings.SUNSET_L, Strings.SPECIAL_MARKERS_L};
         for (int lang = 0; lang < 3; lang++) {
             for (String[][] table : allTables) {
                 for (String v : table[lang]) {
@@ -472,6 +475,68 @@ public class CalendarTest {
                 Strings.STARTS[Strings.EN].equals("starts")
                 && Strings.ENDS[Strings.TANGLISH].equals("mudivu")
                 && !hasLatin(Strings.APPROX_CHENNAI[Strings.TA]));
+
+
+        // Full-screen day detail page data (v2.4.0): thithi, nakshatram,
+        // yogam and karanam spans contain Chennai sunrise that day,
+        // with sane durations; viratham notes only for fasting days.
+        Panchangam.Day day23 = Panchangam.compute(2026, 12, 23);
+        long sunrise23 = Astro.istMillis(2026, 12, 23, day23.sunriseMin);
+        long[] thSpan = Panchangam.thithiSpan(day23);
+        long[] nakSpan = Panchangam.nakshatraSpan(day23);
+        long[] yogSpan = Panchangam.yogamSpan(day23);
+        long[] karSpan = Panchangam.karanamSpan(day23);
+        check("Day page thithi span contains sunrise, 18-32h",
+                thSpan != null && thSpan[0] <= sunrise23 && sunrise23 < thSpan[1]
+                && (thSpan[1] - thSpan[0]) > 18L * 3600000L
+                && (thSpan[1] - thSpan[0]) < 32L * 3600000L);
+        check("Day page nakshatram span contains sunrise, 20-30h",
+                nakSpan != null && nakSpan[0] <= sunrise23 && sunrise23 < nakSpan[1]
+                && (nakSpan[1] - nakSpan[0]) > 20L * 3600000L
+                && (nakSpan[1] - nakSpan[0]) < 30L * 3600000L);
+        check("Day page yogam span contains sunrise, 17-30h",
+                yogSpan != null && yogSpan[0] <= sunrise23 && sunrise23 < yogSpan[1]
+                && (yogSpan[1] - yogSpan[0]) > 17L * 3600000L
+                && (yogSpan[1] - yogSpan[0]) < 30L * 3600000L);
+        check("Day page karanam span contains sunrise, 8-16h",
+                karSpan != null && karSpan[0] <= sunrise23 && sunrise23 < karSpan[1]
+                && (karSpan[1] - karSpan[0]) > 8L * 3600000L
+                && (karSpan[1] - karSpan[0]) < 16L * 3600000L);
+        boolean spansYear = true;
+        for (int m = 1; m <= 12; m++) {
+            for (int dd = 1; dd <= 28; dd += 7) {
+                Panchangam.Day pd = Panchangam.compute(2026, m, dd);
+                long sr = Astro.istMillis(2026, m, dd, pd.sunriseMin);
+                long[][] spans = {Panchangam.thithiSpan(pd),
+                        Panchangam.nakshatraSpan(pd), Panchangam.yogamSpan(pd),
+                        Panchangam.karanamSpan(pd)};
+                for (long[] span : spans) {
+                    if (span == null || span[0] > sr || sr >= span[1]) spansYear = false;
+                }
+            }
+        }
+        check("Day page spans contain sunrise all year (sampled)", spansYear);
+        check("Viratham notes for fasting days, none for Christmas",
+                Strings.virathamNote(Strings.EN, "EKADASI") != null
+                && Strings.virathamNote(Strings.TA, "PRADOSHAM") != null
+                && Strings.virathamNote(Strings.TANGLISH, "KIRUTHIGAI") != null
+                && Strings.virathamNote(Strings.EN, "SANKATAHARA_CHATURTHI") != null
+                && Strings.virathamNote(Strings.EN, "CHRISTMAS") == null
+                && Strings.virathamNote(Strings.EN, "RAMZAN") == null);
+        boolean virathamPure = true;
+        for (String code : Strings.FESTIVAL_CODES) {
+            for (int lang = 0; lang < 3; lang++) {
+                String note = Strings.virathamNote(lang, code);
+                if (note == null) continue;
+                if (lang == Strings.TA ? hasLatin(note) : hasTamil(note))
+                    virathamPure = false;
+            }
+        }
+        check("Viratham notes script-pure in 3 languages", virathamPure);
+        check("Day page labels in 3 languages",
+                Strings.DAY_DETAILS.length == 3
+                && !hasLatin(Strings.DAY_DETAILS[Strings.TA])
+                && !hasTamil(Strings.DAY_DETAILS[Strings.TANGLISH]));
 
         System.out.println(failures == 0 ? "ALL TESTS PASSED" : failures + " FAILURES");
         if (failures > 0) System.exit(1);

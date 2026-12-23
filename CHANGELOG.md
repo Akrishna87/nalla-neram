@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.4.0 — 2026-12-23
+
+- **Full-screen day detail page (Aravind's request)**: tapping any
+  date now opens a new page for that day instead of only selecting
+  it. The page shows the English and Tamil date/month/year and
+  weekday, paksha, Chennai sunrise/sunset (approx), thithi,
+  nakshatram with padam, yogam and karanam — each with its
+  approximate starting and ending date/time — nalla neram morning
+  and evening, gowri nalla neram, abhijit, rahu kalam, yamagandam
+  and kuligai, the day's festivals/observances with their drawn
+  figures or big symbols, span times and viratham (fasting) notes,
+  subamuhurtham (hand-drawn Hindu couple) / karinaal markers when
+  they apply, and the vasthu direction card with compass.
+  Previous-day / next-day buttons move through days; back returns
+  to the calendar at the same month, selected date and scroll
+  position. The Important days summary and detail panel below the
+  sheet remain, with an "Open full day details" button.
+- Language follows the தமிழ் / Tanglish / English selector, with the
+  bilingual Tamil + English detail kept (Tanglish + English in
+  Tanglish mode).
+- Unit tests: thithi/nakshatram/yogam/karanam spans contain Chennai
+  sunrise with sane durations (sampled all year), viratham notes
+  only for fasting days and script-pure in all 3 languages.
+
 ## 2.3.1 — 2026-12-23
 
 - **Kiruthigai / Pournami labels below (Aravind's voice notes)**:

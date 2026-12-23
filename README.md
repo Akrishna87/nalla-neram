@@ -53,6 +53,15 @@ Android, fully offline.
     Aadi Pooram, Varalakshmi, Chithra Pournami, Vaikasi Visakam,
     Aani Thirumanjanam, Vijayadasami — each with a big emoji/shape
     picture in the calendar cell, like the printed sheet
+- **Day detail page**: tapping a date opens a full-screen page for
+  that day — English + Tamil date, sunrise/sunset, thithi /
+  nakshatram / yogam / karanam with approximate start–end times,
+  nalla neram, gowri, abhijit, rahu / yamagandam / kuligai,
+  festivals with drawn figures, viratham notes,
+  subamuhurtham/karinaal markers and the vasthu compass — with
+  previous/next day buttons; back returns to the same month and
+  selected date. The summary and detail panel below the sheet
+  remain, with an "Open full day details" button.
 - **Settings (⚙)**: Auto/Light/Dark theme, four colour themes, text
   size, language and app version. Detail panel and monthly summary
   show Tamil and English together.
