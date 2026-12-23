@@ -419,7 +419,7 @@ public class MainActivity extends Activity {
         int todayY = now.get(Calendar.YEAR), todayM = now.get(Calendar.MONTH) + 1,
                 todayD = now.get(Calendar.DAY_OF_MONTH);
 
-        for (int i = 0; i < firstDow; i++) grid.addView(cell(null, 0, false, false, ""));
+        for (int i = 0; i < firstDow; i++) grid.addView(cell(null, 0, false, false, "", ""));
         for (int d = 1; d <= daysInMonth; d++) {
             TamilCalendar.TamilDate td = TamilCalendar.convert(viewYear, viewMonth1, d);
             Panchangam.Day pd = Panchangam.compute(viewYear, viewMonth1, d);
@@ -430,7 +430,8 @@ public class MainActivity extends Activity {
             else if (pd.thithiIndex == 30) marker = "🌑";
             else if (!pd.festivals.isEmpty()) marker = "●";
             final int dayF = d;
-            View c = cell(td, d, isToday, isSel, marker);
+            View c = cell(td, d, isToday, isSel, marker,
+                    Strings.thithiName(lang, pd.thithiIndex));
             c.setOnClickListener(v -> {
                 selYear = viewYear; selMonth1 = viewMonth1; selDay = dayF;
                 renderMonth(); renderDetail();
@@ -480,7 +481,7 @@ public class MainActivity extends Activity {
     }
 
     private View cell(TamilCalendar.TamilDate td, int englishDay,
-                      boolean isToday, boolean isSel, String marker) {
+                      boolean isToday, boolean isSel, String marker, String thithi) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER);
@@ -488,7 +489,7 @@ public class MainActivity extends Activity {
         int w = (getResources().getDisplayMetrics().widthPixels - dp(14) * 2 - dp(18) * 2) / 7;
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
         lp.width = w;
-        lp.height = dp(58);
+        lp.height = dp(72);
         lp.setMargins(dp(1), dp(1), dp(1), dp(1));
         c.setLayoutParams(lp);
         if (td == null) return c;
@@ -502,17 +503,30 @@ public class MainActivity extends Activity {
 
         int mainColor = isSel ? Color.WHITE : text;
         int subColor = isSel ? Color.parseColor("#FFEBD2") : sub;
+        // Wall-calendar style: English date (with marker), Tamil date in green,
+        // thithi name underneath.
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER);
         TextView e = tv(String.valueOf(englishDay), 17, mainColor);
         e.setTypeface(Typeface.DEFAULT_BOLD);
-        e.setGravity(Gravity.CENTER);
-        c.addView(e);
-        TextView t = tv(Strings.TAMIL_MONTHS_SHORT[lang][td.monthIndex] + " " + td.day, 10, subColor);
+        top.addView(e);
+        if (!marker.isEmpty()) {
+            TextView dot = tv(marker, marker.equals("●") ? 7 : 10, isSel ? Color.WHITE : gold);
+            dot.setPadding(dp(2), 0, 0, 0);
+            top.addView(dot);
+        }
+        c.addView(top);
+        TextView t = tv(Strings.TAMIL_MONTHS_SHORT[lang][td.monthIndex] + " " + td.day, 10,
+                isSel ? Color.WHITE : good);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setGravity(Gravity.CENTER);
         c.addView(t);
-        TextView dot = tv(marker.isEmpty() ? " " : marker,
-                marker.equals("●") ? 7 : 10, isSel ? Color.WHITE : gold);
-        dot.setGravity(Gravity.CENTER);
-        c.addView(dot);
+        TextView th = tv(thithi, 8, subColor);
+        th.setGravity(Gravity.CENTER);
+        th.setSingleLine(true);
+        th.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        c.addView(th);
         return c;
     }
 
