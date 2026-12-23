@@ -20,7 +20,12 @@
   Chaitra Shukla Trayodashi, Paryushana/Samvatsari around Bhadrapada
   Shukla Chaturthi, Jain Diwali on Deepavali) are thithi-window
   approximations. Cell pictures are emoji from the phone font, not
-  copied calendar artwork.
+  copied calendar artwork. Chandra Darisanam = Prathamai after
+  Amavasai; Vasthu Naal = 8 fixed Tamil dates (Chithirai 10, Vaikasi
+  21, Aadi 11, Avani 6, Aippasi 11, Karthigai 8, Thai 12, Maasi 22);
+  Agni Nakshatram approx 4-28 May; Varalakshmi = Friday before the
+  Avani Pournami; Navaratri = Sep-Oct Prathamai, Saraswati/Ayudha
+  +8 days, Vijayadasami +9 days. All labelled approx where derived.
 - All computed on-device, offline. No external data fetched.
 - Karinaal: commonly printed 35 fixed Tamil-month days (Chithirai
   6,15; Vaikasi 7,16,17,24; Aani 1,6; Aadi 2,10,20; Avani 2,9,28;

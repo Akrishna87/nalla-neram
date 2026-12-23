@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.2.0 — 2026-12-23
+
+- **Cells replicate the printed wall-calendar sheet for all months**:
+  when a day has a festival/observance, a big picture (32sp emoji or
+  drawn shape) fills the cell centre, the English date moves small to
+  the top-right, thithi stays top-left, Tamil date green bottom-right.
+  Plain days keep the huge centred purple/red date. Big shapes:
+  ● Amavasai, ○ Pournami, ■ Ashtami, ▲ Navami, ★ Kiruthigai,
+  🌙 Chandra Darisanam, ♥ subamuhurtham, ☀ karinaal.
+- **Corner boxes inside the grid**: viratha naatkal, subamuhurtham
+  dates and karinaal dates fill the empty lead/tail cells like the
+  printed sheet; any box that does not fit goes to the strip below.
+- **Bilingual printed header** in every language mode:
+  "DECEMBER டிசம்பர் 2026" / "ஸ்ரீ பராபவ • கார்த்திகை - மார்கழி",
+  two centred lines with measured shrink (all months 2024-2035
+  unit-tested, cannot clip).
+- **More printed observances (approx)**: Chandra Darisanam, Vasthu
+  Naal (8 fixed Tamil dates), Agni Nakshatram begins/ends (4/28 May),
+  Aadi Pooram, Varalakshmi Vratham, Chithra Pournami, Vaikasi
+  Visakam, Aani Thirumanjanam, Vijayadasami; Navaratri /
+  Saraswati-Ayudha Pooja / Vijayadasami now relative to Navaratri
+  start (2026: 11/19/20 Oct, matching the printed sheet).
+- No copied artwork/photos; emoji + drawn shapes only.
+
 ## 2.1.0 — 2026-12-23
 
 - **Festival pictures in calendar cells**, like the printed sheet: a

@@ -163,6 +163,23 @@ public final class Panchangam {
         return d;
     }
 
+    /** Thithi index at Chennai sunrise for a date, without festivals
+     *  (for relative rules like Navaratri + 8 days). */
+    static int thithiAt(int year, int month1, int dayOfMonth) {
+        int[] ss = Astro.sunriseSunset(year, month1, dayOfMonth);
+        long at = Astro.istMillis(year, month1, dayOfMonth, ss[0]);
+        double diff = Astro.norm360(Astro.moonSidereal(at) - Astro.sunSidereal(at));
+        return (int) (diff / 12.0) + 1;
+    }
+
+    static int[] offsetDate(Day d, int deltaDays) {
+        Calendar c = Calendar.getInstance(Astro.IST);
+        c.set(d.year, d.month1 - 1, d.dayOfMonth, 12, 0, 0);
+        c.add(Calendar.DAY_OF_MONTH, deltaDays);
+        return new int[]{c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1,
+                c.get(Calendar.DAY_OF_MONTH)};
+    }
+
     /** Festival / special-day detection from Tamil date + thithi (approximate).
      *  Returns codes; display names per language live in Strings. */
     static List<String> festivals(Day d) {
@@ -229,10 +246,32 @@ public final class Panchangam {
         if (tm == 4 && d.nakshatraIndex == 22) out.add("ONAM");
         if (tm == 4 && th == 4) out.add("VINAYAGAR_CHATURTHI_FEST");
         if (tm == 4 && th == 23) out.add("KRISHNA_JAYANTHI");
-        if (tm == 5 && th == 1) out.add("NAVARATRI");
-        if (tm == 5 && th == 9) out.add("SARASWATI_POOJA");
-        if (tm == 5 && th == 10) out.add("AYUDHA_POOJA");
+        // Navaratri: Prathamai in the Sep-Oct window (2026: 11 Oct);
+        // Saraswati/Ayudha Pooja 8 days later, Vijayadasami 9 days
+        // later (printed 19/20 Oct 2026), whatever thithi sunrise gives.
+        if (th == 1 && inWindow(gm, gd, 9, 20, 10, 20)) out.add("NAVARATRI");
+        int[] m8 = offsetDate(d, -8), m9 = offsetDate(d, -9);
+        if (thithiAt(m8[0], m8[1], m8[2]) == 1
+                && inWindow(m8[1], m8[2], 9, 20, 10, 20)) {
+            out.add("SARASWATI_POOJA");
+            out.add("AYUDHA_POOJA");
+        }
         if (tm == 6 && th == 29) out.add("DEEPAVALI");
+        // Printed-sheet observances (v2.2.0), computable rules, approx.
+        if (th == 1) out.add("CHANDRA_DARISANAM"); // day after Amavasai
+        int[] vasthuDay = {10, 21, 0, 11, 6, 0, 11, 8, 0, 12, 22, 0};
+        if (vasthuDay[tm] == td) out.add("VASTHU_NAAL");
+        if (gm == 5 && gd == 4) out.add("AGNI_START");
+        if (gm == 5 && gd == 28) out.add("AGNI_END");
+        if (tm == 3 && d.nakshatraIndex == 11) out.add("AADI_POORAM");
+        int[] p7 = offsetDate(d, 7);
+        if (d.weekday == 5 && (tm == 3 || tm == 4)
+                && thithiAt(p7[0], p7[1], p7[2]) == 15) out.add("VARALAKSHMI");
+        if (tm == 0 && th == 15) out.add("CHITHRA_POURNAMI");
+        if (tm == 1 && d.nakshatraIndex == 16) out.add("VAIKASI_VISAKAM");
+        if (tm == 2 && d.nakshatraIndex == 12) out.add("AANI_THIRUMANJANAM");
+        if (thithiAt(m9[0], m9[1], m9[2]) == 1
+                && inWindow(m9[1], m9[2], 9, 20, 10, 20)) out.add("VIJAYADASAMI");
         // Jain festivals (lunar; sangh calendars can differ by a day,
         // hence "(approx)"). Mahavir Jayanti = Chaitra Shukla Trayodashi
         // (31 Mar 2026, 19 Apr 2027): Trayodashi in the late-Mar to
@@ -606,6 +645,9 @@ final class Strings {
         "POURNAMI", "AMAVASAI", "SASHTI", "VINAYAGAR_CHATURTHI",
         "SANKATAHARA_CHATURTHI", "ASHTAMI", "NAVAMI", "KIRUTHIGAI", "VISAKAM",
         "POOSAM", "THIRUVONAM",
+        "CHANDRA_DARISANAM", "VASTHU_NAAL", "AGNI_START", "AGNI_END",
+        "AADI_POORAM", "VARALAKSHMI", "CHITHRA_POURNAMI", "VAIKASI_VISAKAM",
+        "AANI_THIRUMANJANAM", "VIJAYADASAMI",
     };
     /** Small picture for the calendar cell, like the printed sheet's
      *  festival image. Emoji drawn by the phone font; no copied artwork.
@@ -628,6 +670,9 @@ final class Strings {
         "\uD83D\uDC02", "\uD83C\uDF15", "\uD83C\uDF11", "\uD83D\uDD31",
         "\uD83D\uDC18", "\uD83D\uDC18", "\u25A0", "\u25B2", "\u2B50",
         "\uD83E\uDD9A", "\uD83C\uDF15", "\u2B50",
+        "\uD83C\uDF19", "\uD83C\uDFE0", "\u2600\uFE0F", "\u2600\uFE0F",
+        "\uD83C\uDF3A", "\uD83E\uDEB7", "\uD83C\uDF15", "\uD83E\uDD9A",
+        "\uD83D\uDD7A", "\uD83C\uDFF9",
     };
     /** [code index][language] */
     static final String[][] FESTIVALS = {
@@ -691,6 +736,16 @@ final class Strings {
         {"Visakam", "\u0BB5\u0BBF\u0B9A\u0BBE\u0B95\u0BAE\u0BCD", "Visakam"},
         {"Poosam", "\u0BAA\u0BC2\u0B9A\u0BAE\u0BCD", "Poosam"},
         {"Thiruvonam", "\u0BA4\u0BBF\u0BB0\u0BC1\u0BB5\u0BCB\u0BA3\u0BAE\u0BCD", "Thiruvonam"},
+        {"Chandra Darisanam (approx)", "\u0B9A\u0BA8\u0BCD\u0BA4\u0BBF\u0BB0 \u0BA4\u0BB0\u0BBF\u0B9A\u0BA9\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Chandra Darisanam (thoraayam)"},
+        {"Vasthu Naal (approx)", "\u0BB5\u0BBE\u0BB8\u0BCD\u0BA4\u0BC1 \u0BA8\u0BBE\u0BB3\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Vasthu Naal (thoraayam)"},
+        {"Agni Nakshatram begins (approx)", "\u0B85\u0B95\u0BCD\u0BA9\u0BBF \u0BA8\u0B9F\u0BCD\u0B9A\u0BA4\u0BCD\u0BA4\u0BBF\u0BB0\u0BAE\u0BCD \u0BA4\u0BC1\u0BB5\u0B95\u0BCD\u0B95\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Agni Nakshatram thodakkam (thoraayam)"},
+        {"Agni Nakshatram ends (approx)", "\u0B85\u0B95\u0BCD\u0BA9\u0BBF \u0BA8\u0B9F\u0BCD\u0B9A\u0BA4\u0BCD\u0BA4\u0BBF\u0BB0\u0BAE\u0BCD \u0BAE\u0BC1\u0B9F\u0BBF\u0BB5\u0BC1 (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Agni Nakshatram mudivu (thoraayam)"},
+        {"Aadi Pooram (approx)", "\u0B86\u0B9F\u0BBF\u0BAA\u0BCD \u0BAA\u0BC2\u0BB0\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Aadi Pooram (thoraayam)"},
+        {"Varalakshmi Vratham (approx)", "\u0BB5\u0BB0\u0BB2\u0B9F\u0BCD\u0B9A\u0BC1\u0BAE\u0BBF \u0BB5\u0BBF\u0BB0\u0BA4\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Varalakshmi Viratham (thoraayam)"},
+        {"Chithra Pournami (approx)", "\u0B9A\u0BBF\u0BA4\u0BCD\u0BA4\u0BBF\u0BB0\u0BC8 \u0BAA\u0B8C\u0BB0\u0BCD\u0BA3\u0BAE\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Chithirai Pournami (thoraayam)"},
+        {"Vaikasi Visakam (approx)", "\u0BB5\u0BC8\u0B95\u0BBE\u0B9A\u0BBF \u0BB5\u0BBF\u0B9A\u0BBE\u0B95\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Vaikasi Visakam (thoraayam)"},
+        {"Aani Thirumanjanam (approx)", "\u0B86\u0BA9\u0BBF \u0BA4\u0BBF\u0BB0\u0BC1\u0BAE\u0B9E\u0BCD\u0B9A\u0BA9\u0BAE\u0BCD (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Aani Thirumanjanam (thoraayam)"},
+        {"Vijayadasami (approx)", "\u0BB5\u0BBF\u0B9C\u0BAF\u0BA4\u0B9A\u0BAE\u0BBF (\u0BA4\u0BCB\u0BB0\u0BBE\u0BAF\u0BAE\u0BBE\u0B95)", "Vijayadasami (thoraayam)"},
     };
 
     static String festival(int lang, String code) {

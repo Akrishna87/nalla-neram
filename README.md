@@ -9,12 +9,15 @@ Android, fully offline.
 - **Wall-calendar sheet** (v2.0): blue header band
   "DECEMBER டிசம்பர் 2026" with ஸ்ரீ year name + Tamil months spanned,
   pastel weekday row (SUN ஞாயிறு …, Sunday red), white cells with gold
-  borders, big purple English date (red Sundays/major festivals),
-  green Tamil date bottom-right, thithi small top-left, festival
-  picture (emoji icon, e.g. 🎄 Christmas, 🪔 Karthigai Deepam) + name
-  in the cell, symbols ● Amavasai, ○ Pournami, ■ Ashtami, ▲ Navami,
-  ☀ karinaal, ♥ subamuhurtham, and a corner-box strip listing viratha
-  days / subamuhurtham / karinaal dates for the month. All shapes and
+  borders, green Tamil date bottom-right, thithi small top-left.
+  Festival/observance days show a big picture filling the cell
+  (32sp emoji, e.g. 🎄 Christmas, 🪔 Karthigai Deepam, or drawn
+  shapes ● Amavasai, ○ Pournami, ■ Ashtami, ▲ Navami, ★ Kiruthigai,
+  🌙 Chandra Darisanam, ♥ subamuhurtham, ☀ karinaal) with the English
+  date small at the top-right, like the printed sheet; plain days
+  keep the huge centred purple date (red Sundays/major festivals).
+  Viratha / subamuhurtham / karinaal corner boxes fill the empty
+  lead/tail cells of the grid. All shapes and
   text are drawn in code; no copied calendar artwork.
 - **Selected-day panel** under the calendar (no extra navigation):
   - Tamil date: month, day, 60-year cycle year name
@@ -37,7 +40,9 @@ Android, fully offline.
     Maha Shivaratri, Vinayagar Chaturthi, Krishna Jayanthi, Navaratri,
     Saraswati/Ayudha Pooja, Deepavali, plus Amavasai, Pournami, Ekadasi,
     Pradosham, Sashti, Sankatahara Chaturthi, Ashtami, Navami,
-    Kiruthigai, Visakam, Poosam, Thiruvonam — each with a small emoji
+    Kiruthigai, Visakam, Poosam, Thiruvonam — Chandra Darisanam, Vasthu Naal, Agni Nakshatram,
+    Aadi Pooram, Varalakshmi, Chithra Pournami, Vaikasi Visakam,
+    Aani Thirumanjanam, Vijayadasami — each with a big emoji/shape
     picture in the calendar cell, like the printed sheet
 - **Settings (⚙)**: Auto/Light/Dark theme, four colour themes, text
   size, language and app version. Detail panel and monthly summary
@@ -51,7 +56,8 @@ Android, fully offline.
   calendar cells. Tanglish is Tamil in English letters
   (e.g. "Nalla Neram", "Rahu Kalam", "Amavasai", "Vadakku").
   Choice is saved on the phone; English is the default. Each mode is
-  single-language: no bilingual/mixed labels (clock times included —
+  single-language: no bilingual/mixed labels (the blue sheet header
+  stays bilingual like the printed calendar; clock times included —
   AM/PM, மு.ப./பி.ப., Kaalai/Maalai).
 - Dark mode follows system for the detail panels; the calendar sheet
   stays paper-white/blue like a printed wall calendar. Zero

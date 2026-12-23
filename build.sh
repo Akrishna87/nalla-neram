@@ -15,8 +15,8 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 MIN_SDK=26          # Android 8.0 Oreo
 TARGET_SDK=34       # Android 14
-VERSION_CODE=9
-VERSION_NAME="2.1.0"
+VERSION_CODE=10
+VERSION_NAME="2.2.0"
 
 echo "== Signing key (persistent debug key, outside build/) =="
 # Persistent debug keystore lives OUTSIDE build/ so every build - local

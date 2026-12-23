@@ -207,40 +207,36 @@ public class CalendarTest {
                         && !hasLatin(Strings.KARINAAL_L[Strings.TA]));
 
 
-        // Header fit for every month/language (v2.0.2): enumerate the
-        // exact two centred header lines MainActivity builds, 2024-2035.
-        // Longest seen: "SEPTEMBER 2024" (14) and Tanglish
-        // "Sri Virodhikirudhu \u2022 Karthigai - Margazhi" (41); bounds
-        // below are what the fixed 24sp/14sp + manual shrink fit in the
-        // full-width band. Weekday Tamil names max 8 chars at fixed 9sp.
+        // Header fit (v2.2.0): printed-sheet bilingual header in every
+        // language mode, enumerated 2024-2035:
+        //   DECEMBER \u0b9f\u0bbf\u0b9a\u0bae\u0bcd\u0baa\u0bb0\u0bcd 2026
+        //   \u0bb8\u0bcd\u0bb0\u0bc0 \u0baa\u0bb0\u0bbe\u0baa\u0bb5 \u2022 \u0b95\u0bbe\u0bb0\u0bcd\u0ba4\u0bcd\u0ba4\u0bbf\u0b95\u0bc8 - \u0bae\u0bbe\u0bb0\u0bcd\u0b95\u0bb4\u0bbf
+        // Longest line 1 is SEPTEMBER + Tamil (25 chars) at fixed 22sp
+        // with measured shrink to 12sp; line 2 max ~34 chars at 14sp
+        // shrink to 9sp. Bounds below guard both.
         boolean headerFit = true;
-        for (int lang = 0; lang < 3; lang++) {
-            for (int y = 2024; y <= 2035; y++) {
-                for (int m = 1; m <= 12; m++) {
-                    java.util.Calendar c = java.util.Calendar.getInstance();
-                    c.set(y, m - 1, 1);
-                    int dim = c.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
-                    TamilCalendar.TamilDate f = TamilCalendar.convert(y, m, 1);
-                    TamilCalendar.TamilDate l = TamilCalendar.convert(y, m, dim);
-                    String greg = Strings.GREG_MONTHS[lang][m - 1];
-                    if (lang != Strings.TA) {
-                        greg = greg.toUpperCase(java.util.Locale.ENGLISH);
-                    }
-                    String line1 = greg + " " + y;
-                    String mm1 = Strings.TAMIL_MONTHS[lang][f.monthIndex];
-                    String mm2 = Strings.TAMIL_MONTHS[lang][l.monthIndex];
-                    String line2 = Strings.SRI[lang] + " "
-                            + Strings.yearName(lang, l) + " \u2022 "
-                            + (mm1.equals(mm2) ? mm1 : mm1 + " - " + mm2);
-                    if (line1.length() > 16 || line2.length() > 44) {
-                        headerFit = false;
-                        System.out.println("HEADER TOO LONG: " + line1
-                                + " | " + line2);
-                    }
+        for (int y = 2024; y <= 2035; y++) {
+            for (int m = 1; m <= 12; m++) {
+                java.util.Calendar c = java.util.Calendar.getInstance();
+                c.set(y, m - 1, 1);
+                int dim = c.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+                TamilCalendar.TamilDate f = TamilCalendar.convert(y, m, 1);
+                TamilCalendar.TamilDate l = TamilCalendar.convert(y, m, dim);
+                String line1 = Strings.GREG_MONTHS[Strings.EN][m - 1]
+                        .toUpperCase(java.util.Locale.ENGLISH) + " "
+                        + Strings.GREG_MONTHS[Strings.TA][m - 1] + " " + y;
+                String mm1 = Strings.TAMIL_MONTHS[Strings.TA][f.monthIndex];
+                String mm2 = Strings.TAMIL_MONTHS[Strings.TA][l.monthIndex];
+                String line2 = Strings.SRI[Strings.TA] + " "
+                        + Strings.yearName(Strings.TA, l) + " \u2022 "
+                        + (mm1.equals(mm2) ? mm1 : mm1 + " - " + mm2);
+                if (line1.length() > 26 || line2.length() > 44) {
+                    headerFit = false;
+                    System.out.println("HEADER TOO LONG: " + line1 + " | " + line2);
                 }
             }
         }
-        check("Header lines fit all months/languages 2024-2035", headerFit);
+        check("Bilingual header fits all months 2024-2035", headerFit);
         boolean weekdayFit = true;
         for (String w : Panchangam.WEEKDAYS_TAMIL) {
             if (w.length() > 8) weekdayFit = false;
@@ -300,6 +296,31 @@ public class CalendarTest {
                 onceOk = false;
         }
         check("Christmas once/yr, Jain days at most once 2024-2030", onceOk);
+
+        // Printed-sheet observances (v2.2.0), 2026 sheet dates
+        check("Chandra Darisanam 10 Dec 2026", Panchangam.compute(2026, 12, 10)
+                .festivals.contains("CHANDRA_DARISANAM"));
+        check("Vasthu Naal 23 Apr / 24 Nov 2026, none in Margazhi",
+                Panchangam.compute(2026, 4, 23).festivals.contains("VASTHU_NAAL")
+                && Panchangam.compute(2026, 11, 24).festivals.contains("VASTHU_NAAL")
+                && !Panchangam.compute(2026, 12, 20).festivals.contains("VASTHU_NAAL"));
+        check("Agni Nakshatram 4-28 May 2026 approx",
+                Panchangam.compute(2026, 5, 4).festivals.contains("AGNI_START")
+                && Panchangam.compute(2026, 5, 28).festivals.contains("AGNI_END"));
+        check("Aadi Pooram 14 Aug, Varalakshmi 21 Aug 2026",
+                Panchangam.compute(2026, 8, 14).festivals.contains("AADI_POORAM")
+                && Panchangam.compute(2026, 8, 21).festivals.contains("VARALAKSHMI"));
+        check("Chithra Pournami 1 May, Vaikasi Visakam 30 May 2026",
+                Panchangam.compute(2026, 5, 1).festivals.contains("CHITHRA_POURNAMI")
+                && Panchangam.compute(2026, 5, 30).festivals.contains("VAIKASI_VISAKAM"));
+        check("Navaratri 11 Oct, Saraswati/Ayudha 19 Oct, Vijayadasami 20 Oct 2026",
+                Panchangam.compute(2026, 10, 11).festivals.contains("NAVARATRI")
+                && Panchangam.compute(2026, 10, 19).festivals.contains("SARASWATI_POOJA")
+                && Panchangam.compute(2026, 10, 19).festivals.contains("AYUDHA_POOJA")
+                && Panchangam.compute(2026, 10, 20).festivals.contains("VIJAYADASAMI"));
+        check("Deepavali 8 Nov, Karthigai Deepam 24 Nov 2026",
+                Panchangam.compute(2026, 11, 8).festivals.contains("DEEPAVALI")
+                && Panchangam.compute(2026, 11, 24).festivals.contains("KARTHIGAI_DEEPAM"));
 
         System.out.println(failures == 0 ? "ALL TESTS PASSED" : failures + " FAILURES");
         if (failures > 0) System.exit(1);
