@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.7 — 2026-12-24
+
+- Swipe the calendar left for the next month and right for the previous
+  month (the arrow buttons still work). Taps on dates and normal
+  scrolling are unaffected; swipes are ignored on the day page and
+  Settings.
+
 ## 2.4.6 — 2026-12-24
 
 - The thithi name at the top of each date cell is now the midday thithi,
