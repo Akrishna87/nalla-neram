@@ -279,6 +279,17 @@ public class CalendarTest {
                 && Panchangam.compute(2027, 9, 12).festivals.contains("ONAM")
                 && !Panchangam.compute(2027, 9, 13).festivals.contains("ONAM"));
 
+        // Tamil Pournami must use the real au-vowel sign (U+0BCC), never
+        // U+0B8C which is not a Tamil letter (v2.4.8).
+        boolean pournamiOk = true;
+        for (String code : Strings.FESTIVAL_CODES) {
+            for (int L = 0; L < 3; L++) {
+                if (Strings.festival(L, code).indexOf('\u0B8C') >= 0) pournamiOk = false;
+            }
+        }
+        check("No stray U+0B8C in any festival name; Tamil Pournami is correct",
+                pournamiOk && Strings.festival(Strings.TA, "POURNAMI").contains("\u0BAA\u0BCC\u0BB0\u0BCD\u0BA3\u0BAE\u0BBF"));
+
         // Wall-calendar markers (v2.0)
         check("Karinaal Margazhi 6/9/11, not 5",
                 Panchangam.isKarinaal(TamilCalendar.convert(2026, 12, 21))
