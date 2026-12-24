@@ -1681,7 +1681,8 @@ public class MainActivity extends Activity {
     static final class DeityIconView extends View {
         static final int HANUMAN = 0, NANDI = 1, VINAYAGAR = 2,
                 MODAKAM = 3, VEL = 4, HINDU_COUPLE = 5, MAATTU_COW = 6,
-                FULL_MOON = 7, NATARAJA = 8, STAR = 9;
+                FULL_MOON = 7, NATARAJA = 8, STAR = 9, MURUGAN = 10, VISHNU = 11, SHIVA = 12,
+                DURGA = 13;
 
         /** Drawn figure for a cell, or -1 for a text/emoji picture. */
         static int kindFor(String festCode, boolean subamuhurtham) {
@@ -1690,12 +1691,20 @@ public class MainActivity extends Activity {
                 case "HANUMAN_JAYANTHI": return HANUMAN;
                 case "PRADOSHAM": return NANDI;
                 case "VINAYAGAR_CHATURTHI_FEST": return VINAYAGAR;
+                // Printed sheets show Ganesha on Chathurthi days, Murugan
+                // on Sashti, Perumal on Ekadasi, Shiva on Shivaratri and
+                // Durga for Navaratri; drawn here in our own style.
                 case "CHATHURTHI":
-                case "SANKATAHARA_CHATURTHI": return MODAKAM;
+                case "SANKATAHARA_CHATURTHI": return VINAYAGAR;
+                case "SASHTI":
+                case "KANDA_SASHTI": return MURUGAN;
+                case "EKADASI":
+                case "VAIKUNTA_EKADASI": return VISHNU;
+                case "MAHA_SHIVARATRI": return SHIVA;
+                case "NAVARATRI":
+                case "VIJAYADASAMI": return DURGA;
                 case "VISAKAM":
                 case "VAIKASI_VISAKAM":
-                case "SASHTI":
-                case "KANDA_SASHTI":
                 case "THAI_POOSAM": return VEL;
                 case "PANGUNI_UTHIRAM": return HINDU_COUPLE;
                 case "MAATTU_PONGAL": return MAATTU_COW;
@@ -1776,6 +1785,10 @@ public class MainActivity extends Activity {
                 case FULL_MOON: drawFullMoon(); break;
                 case NATARAJA: drawNataraja(); break;
                 case STAR: drawStar(); break;
+                case MURUGAN: drawMurugan(); break;
+                case VISHNU: drawVishnu(); break;
+                case SHIVA: drawShiva(); break;
+                case DURGA: drawDurga(); break;
                 default: drawNandi(); break;
             }
         }
@@ -2147,6 +2160,181 @@ public class MainActivity extends Activity {
             }
             poly(pts, "#FFE27A");
             circle(50, 50, 7, "#FFF6D0");
+        }
+
+        /** Murugan (Sashti, Kanda Sashti): standing with the Vel and a peacock in a golden halo. Hand-drawn in code (v2.4.8). */
+        private void drawMurugan() {
+            circle(50, 46, 45, "#FFE45C");
+            circle(50, 46, 38, "#FFF08A");
+            circle(12, 70, 6, "#1E8A5A");
+            circle(9, 79, 6, "#2AA06A");
+            circle(15, 87, 5, "#1E8A5A");
+            circle(12, 70, 2, "#3B5BDB");
+            circle(9, 79, 2, "#3B5BDB");
+            circle(15, 87, 1.8f, "#3B5BDB");
+            oval(18, 74, 40, 91, "#1E6FA0");
+            line(36, 76, 40, 63, "#1E6FA0", 5);
+            circle(41, 61, 3.6f, "#1E6FA0");
+            line(41, 58, 41, 53, "#F2B01E", 1.5f);
+            line(46, 70, 45, 92, "#C98A4B", 6);
+            line(54, 70, 55, 92, "#C98A4B", 6);
+            poly(new float[]{40, 60, 60, 60, 64, 82, 36, 82}, "#E8531E");
+            line(36, 82, 64, 82, "#F2B01E", 3);
+            roundRect(41, 36, 59, 62, 7, "#C98A4B");
+            line(43, 40, 50, 57, "#C21807", 2.6f);
+            line(57, 40, 50, 57, "#C21807", 2.6f);
+            circle(50, 57, 2.5f, "#F2B01E");
+            line(41, 40, 33, 52, "#C98A4B", 5);
+            line(33, 52, 41, 58, "#C98A4B", 5);
+            line(59, 40, 67, 52, "#C98A4B", 5);
+            circle(67, 53, 3.3f, "#C98A4B");
+            circle(50, 26, 9, "#C98A4B");
+            circle(46, 26, 1.2f, "#3B1A08");
+            circle(54, 26, 1.2f, "#3B1A08");
+            line(47, 31, 53, 31, "#8A1F1F", 1.2f);
+            circle(50, 22, 1.4f, "#C21807");
+            poly(new float[]{41, 20, 59, 20, 56, 8, 50, 3, 44, 8}, "#F2B01E");
+            circle(50, 13, 2, "#C21807");
+            line(67, 26, 67, 93, "#8A5A00", 2.2f);
+            poly(new float[]{67, 3, 73, 17, 67, 27, 61, 17}, "#E4E4E4");
+            line(67, 6, 67, 25, "#9A9A9A", 1.2f);
+        }
+
+        /** Vishnu / Perumal (Ekadasi): four arms with chakra, conch, mace and lotus. Hand-drawn in code (v2.4.8). */
+        private void drawVishnu() {
+            circle(50, 48, 46, "#F2B01E");
+            circle(50, 48, 40, "#FFF1B8");
+            oval(28, 88, 72, 98, "#E75480");
+            line(46, 70, 44, 90, "#3F6FD1", 6);
+            line(54, 70, 56, 90, "#3F6FD1", 6);
+            poly(new float[]{40, 60, 60, 60, 66, 87, 34, 87}, "#F6C800");
+            line(34, 87, 66, 87, "#C21807", 3);
+            roundRect(41, 38, 59, 64, 7, "#3F6FD1");
+            line(42, 42, 50, 60, "#FFB300", 3);
+            line(58, 42, 50, 60, "#FFB300", 3);
+            circle(50, 61, 2.6f, "#C21807");
+            line(59, 40, 74, 30, "#3F6FD1", 5);
+            circle(75, 29, 3.6f, "#3F6FD1");
+            circle(75, 18, 8, "#F2B01E");
+            circle(75, 18, 5.2f, "#FFF1B8");
+            circle(75, 18, 1.8f, "#F2B01E");
+            line(41, 40, 26, 30, "#3F6FD1", 5);
+            circle(25, 29, 3.6f, "#3F6FD1");
+            oval(15, 14, 33, 29, "#FFE4EC");
+            poly(new float[]{29, 14, 36, 7, 34, 17}, "#FFE4EC");
+            line(17, 21, 31, 21, "#D98BA6", 1.3f);
+            line(19, 17, 29, 24, "#D98BA6", 1.3f);
+            line(59, 52, 71, 62, "#3F6FD1", 5);
+            circle(72, 63, 3.6f, "#3F6FD1");
+            line(72, 63, 79, 86, "#8A5A00", 2.6f);
+            circle(80, 84, 5.5f, "#F2B01E");
+            line(41, 52, 29, 62, "#3F6FD1", 5);
+            circle(28, 63, 3.6f, "#3F6FD1");
+            poly(new float[]{20, 58, 28, 44, 36, 58}, "#F4A6C0");
+            poly(new float[]{23, 58, 28, 50, 33, 58}, "#E75480");
+            circle(50, 29, 9, "#3F6FD1");
+            circle(46, 29, 1.2f, "#FFFFFF");
+            circle(54, 29, 1.2f, "#FFFFFF");
+            line(50, 20, 50, 25, "#FFFFFF", 2);
+            circle(50, 25.5f, 1.1f, "#C21807");
+            line(47, 33, 53, 33, "#FFFFFF", 1.2f);
+            poly(new float[]{40, 22, 60, 22, 57, 8, 50, 1, 43, 8}, "#F2B01E");
+            circle(50, 13, 2.3f, "#C21807");
+        }
+
+        /** Shiva (Maha Shivaratri): trident with damaru, crescent moon, Ganga and snake. Hand-drawn in code (v2.4.8). */
+        private void drawShiva() {
+            circle(50, 50, 48, "#1B2A57");
+            circle(50, 50, 41, "#26397A");
+            circle(50, 50, 33, "#3B4F94");
+            line(46, 78, 45, 93, "#9FB4E8", 6);
+            line(54, 78, 55, 93, "#9FB4E8", 6);
+            poly(new float[]{38, 60, 62, 60, 67, 81, 33, 81}, "#E8A33D");
+            line(40, 66, 44, 77, "#3B1A08", 1.5f);
+            line(50, 66, 50, 79, "#3B1A08", 1.5f);
+            line(60, 66, 56, 77, "#3B1A08", 1.5f);
+            roundRect(40, 38, 60, 64, 7, "#9FB4E8");
+            line(42, 46, 58, 46, "#FFFFFF", 1.2f);
+            line(42, 51, 58, 51, "#FFFFFF", 1.2f);
+            line(41, 40, 59, 40, "#2E8B3E", 3.5f);
+            circle(60, 41, 3.4f, "#2E8B3E");
+            circle(62, 40, 0.9f, "#FFFFFF");
+            line(60, 42, 71, 52, "#9FB4E8", 5);
+            circle(72, 53, 3.6f, "#9FB4E8");
+            line(72, 6, 72, 93, "#CFCFCF", 2.4f);
+            line(72, 4, 72, 22, "#E4E4E4", 2.4f);
+            line(66, 9, 66, 22, "#E4E4E4", 2.2f);
+            line(78, 9, 78, 22, "#E4E4E4", 2.2f);
+            line(66, 22, 78, 22, "#E4E4E4", 2.2f);
+            poly(new float[]{67, 30, 77, 30, 72, 37}, "#F2B01E");
+            poly(new float[]{67, 44, 77, 44, 72, 37}, "#F2B01E");
+            line(40, 42, 28, 52, "#9FB4E8", 5);
+            circle(26, 50, 4.2f, "#9FB4E8");
+            circle(50, 31, 9, "#9FB4E8");
+            circle(46, 31, 1.2f, "#3B1A08");
+            circle(54, 31, 1.2f, "#3B1A08");
+            line(44, 26, 56, 26, "#FFFFFF", 1.2f);
+            circle(50, 21.5f, 1.2f, "#C21807");
+            circle(50, 15, 9, "#3B1A08");
+            circle(43, 11, 4.8f, "#FFF6D0");
+            circle(45, 10, 4, "#3B1A08");
+            line(56, 18, 60, 36, "#CFE8FF", 2.2f);
+        }
+
+        /** Durga on her tiger (Navaratri, Vijayadasami): eight arms with weapons. Hand-drawn in code (v2.4.8). */
+        private void drawDurga() {
+            circle(50, 50, 47, "#F2A31E");
+            circle(50, 50, 40, "#FFE9A8");
+            line(20, 86, 20, 96, "#E8A33D", 5);
+            line(34, 86, 34, 96, "#E8A33D", 5);
+            line(62, 86, 62, 96, "#E8A33D", 5);
+            line(74, 86, 74, 96, "#E8A33D", 5);
+            line(16, 72, 7, 60, "#E8A33D", 4.5f);
+            circle(6, 59, 3, "#3B1A08");
+            oval(14, 62, 82, 90, "#E8A33D");
+            line(30, 63, 34, 76, "#3B1A08", 2);
+            line(42, 62, 46, 78, "#3B1A08", 2);
+            line(54, 62, 57, 78, "#3B1A08", 2);
+            line(66, 63, 68, 76, "#3B1A08", 2);
+            circle(82, 68, 10, "#E8A33D");
+            circle(75, 59, 3.2f, "#E8A33D");
+            circle(89, 59, 3.2f, "#E8A33D");
+            circle(79, 65, 1.5f, "#3B1A08");
+            circle(86, 65, 1.5f, "#3B1A08");
+            oval(78, 70, 91, 77, "#FFE9A8");
+            circle(84, 71, 1.4f, "#3B1A08");
+            line(79, 76, 89, 76, "#8A1F1F", 1.4f);
+            roundRect(39, 40, 55, 62, 6, "#E6A96B");
+            poly(new float[]{34, 56, 58, 56, 64, 72, 28, 72}, "#C21807");
+            line(28, 72, 64, 72, "#F2B01E", 2.6f);
+            circle(47, 31, 8.5f, "#E6A96B");
+            circle(44, 31, 1.1f, "#3B1A08");
+            circle(50, 31, 1.1f, "#3B1A08");
+            circle(47, 28, 1.2f, "#C21807");
+            poly(new float[]{39, 25, 55, 25, 52, 12, 47, 7, 42, 12}, "#F2B01E");
+            circle(47, 17, 2, "#C21807");
+            line(52, 43, 66, 25, "#E6A96B", 4.5f);
+            circle(67, 24, 3.2f, "#E6A96B");
+            line(70, 3, 67, 40, "#8A8A8A", 2.4f);
+            line(64, 8, 64, 18, "#8A8A8A", 2);
+            line(76, 8, 76, 18, "#8A8A8A", 2);
+            line(52, 46, 70, 38, "#E6A96B", 4.5f);
+            circle(71, 37, 3.2f, "#E6A96B");
+            line(71, 37, 83, 22, "#CFCFCF", 2.6f);
+            line(52, 49, 67, 52, "#E6A96B", 4.5f);
+            circle(68, 52, 3.2f, "#E6A96B");
+            circle(72, 49, 4.2f, "#F4A6C0");
+            line(42, 43, 28, 25, "#E6A96B", 4.5f);
+            circle(27, 24, 3.2f, "#E6A96B");
+            circle(24, 17, 7, "#F2B01E");
+            circle(24, 17, 4.2f, "#FFE9A8");
+            line(42, 46, 24, 38, "#E6A96B", 4.5f);
+            circle(23, 37, 3.2f, "#E6A96B");
+            line(23, 37, 15, 24, "#8A5A00", 2.4f);
+            circle(14, 22, 4.6f, "#F2B01E");
+            line(42, 49, 27, 52, "#E6A96B", 4.5f);
+            circle(26, 52, 3.2f, "#E6A96B");
+            oval(15, 47, 25, 55, "#FFFFFF");
         }
 
         private void garland(float cxg, float top) {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.8 — 2026-12-24
+
+- New hand-drawn deity pictures in date cells, in our own style (nothing
+  copied from printed calendars): Murugan with Vel and peacock for
+  Sashti, Vinayagar for Chathurthi and Sankatahara Chaturthi, Vishnu
+  (Perumal) with chakra, conch, mace and lotus for Ekadasi and Vaikunta
+  Ekadasi, Shiva with trident for Maha Shivaratri, and Durga on her
+  tiger for Navaratri and Vijayadasami.
+
 ## 2.4.7 — 2026-12-24
 
 - Swipe the calendar left for the next month and right for the previous
