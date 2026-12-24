@@ -762,7 +762,9 @@ public class MainActivity extends Activity {
         // Top row: thithi top-left; date top-right when picture present
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
-        TextView thithi = tv(Strings.thithiName(lang, pd.thithiIndex), 8,
+        // Midday thithi, as printed sheets name the day (23 Dec 2026 is
+        // Pournami, not the sunrise Chaturdasi) - v2.4.6
+        TextView thithi = tv(Strings.thithiName(lang, pd.thithiNoon), 8,
                 Color.parseColor("#444444"));
         // Measured fit (autosize still cut "Chaturthi" on a phone):
         // shrinks down to 4sp so the whole name shows (v2.4.5).
