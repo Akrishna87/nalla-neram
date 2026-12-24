@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.1 — 2026-12-24
+
+- Krishna Jayanthi picture replaced with a clearer Krishna painting
+  (Kaliya Mardhana, public domain; credit in CREDITS.md).
+
 ## 2.5.0 — 2026-12-24
 
 - More framed public-domain paintings (CREDITS.md): Ambika for
