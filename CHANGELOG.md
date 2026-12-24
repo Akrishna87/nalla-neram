@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.5 — 2026-12-24
+
+- Thithi names in date cells ("Chaturthi", "Panchami", "Pournami") and
+  the festival label under a picture ("Chandra Darisanam") are measured
+  and shrunk to fit, so they are no longer cut off.
+
 ## 2.4.4 — 2026-12-24
 
 - Corner boxes (Fasting days, Subamuhurtham, Karinaal) shrink their text

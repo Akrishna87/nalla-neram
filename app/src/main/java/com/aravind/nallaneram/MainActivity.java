@@ -764,12 +764,9 @@ public class MainActivity extends Activity {
         top.setOrientation(LinearLayout.HORIZONTAL);
         TextView thithi = tv(Strings.thithiName(lang, pd.thithiIndex), 8,
                 Color.parseColor("#444444"));
-        thithi.setSingleLine(true);
-        thithi.setIncludeFontPadding(false);
-        // Shrinks (down to 5sp) instead of "Chatu..." when the date
-        // number shares the row (v2.4.4).
-        thithi.setAutoSizeTextTypeUniformWithConfiguration(5, 8, 1,
-                TypedValue.COMPLEX_UNIT_SP);
+        // Measured fit (autosize still cut "Chaturthi" on a phone):
+        // shrinks down to 4sp so the whole name shows (v2.4.5).
+        fitSingleLine(thithi, 8, 4);
         top.addView(thithi, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (picture) {
@@ -851,8 +848,12 @@ public class MainActivity extends Activity {
             TextView fest = tv(label, 8, Color.parseColor("#8A1F1F"));
             fest.setTextSize(8);
             fest.setGravity(Gravity.CENTER);
-            fest.setMaxLines(secondary.isEmpty() && marks.isEmpty() ? 2 : 1);
-            fest.setEllipsize(TextUtils.TruncateAt.END);
+            if (secondary.isEmpty() && marks.isEmpty()) {
+                fest.setMaxLines(2);
+                fest.setEllipsize(TextUtils.TruncateAt.END);
+            } else {
+                fitSingleLine(fest, 8, 5); // "Chandra Darisanam" fits on one line
+            }
             fest.setIncludeFontPadding(false);
             c.addView(fest);
             if (!secondary.isEmpty() || !marks.isEmpty()) {
