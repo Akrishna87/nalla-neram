@@ -15,6 +15,8 @@ resized to 256x256. Licence tags were read from each file page on
 | deity_lakshmi.jpg | Sri Maha Laxmi (oleograph) | Ravi Varma-style print, Mumbai | PD-India, PD-old | https://commons.wikimedia.org/wiki/File:Sri_Maha_Laxmi_oleograph.jpg |
 | deity_rama.jpg | Rama Panchayatana (lithograph) | Raja Ravi Varma | PD-Art, PD-old-100-expired | https://commons.wikimedia.org/wiki/File:Ramapanchayan,_Raja_Ravi_Varma_(Lithograph).jpg |
 | deity_krishna.jpg | Kaliya Mardhana (Krishna dancing on Kaliya), print | Raja Ravi Varma press | PD-India, PD-old | https://commons.wikimedia.org/wiki/File:Kaliya_Mardhana_2.jpg |
+| deity_moon.jpg | Full Moon (Galileo spacecraft mosaic) | NASA | PD-USGov-NASA | https://commons.wikimedia.org/wiki/File:Full_moon.jpeg |
+| deity_pleiades.jpg | The Pleiades (M45) | NASA, ESA, AURA/Caltech | PD-USGov | https://commons.wikimedia.org/wiki/File:Pleiades_large.jpg |
 
 Other pictures (moon, Nataraja, star, Vel, Nandi, Hanuman and so on)
 are drawn in code and are original to this app.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.2 — 2026-12-24
+
+- Pournami now shows a real NASA full-moon photo and Kiruthigai the
+  Pleiades (the Krithika star cluster), both public domain and framed
+  like the paintings (CREDITS.md).
+
 ## 2.5.1 — 2026-12-24
 
 - Krishna Jayanthi picture replaced with a clearer Krishna painting
