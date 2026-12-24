@@ -497,6 +497,50 @@ public class MainActivity extends Activity {
         root.addView(spacer(12));
     }
 
+    // ---- swipe left/right to change month (v2.4.7) ----
+    private float swipeX0, swipeY0;
+    private boolean swipeTracking;
+
+    /** Watches touches without consuming them, so taps and vertical
+     *  scrolling work as before. A clear horizontal swipe on the
+     *  calendar screen moves to the next (swipe left) or previous
+     *  (swipe right) month. Ignored on the day page and Settings. */
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (!showDayPage && !showSettings) {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    swipeX0 = e.getRawX();
+                    swipeY0 = e.getRawY();
+                    swipeTracking = true;
+                    break;
+                case android.view.MotionEvent.ACTION_UP:
+                    if (swipeTracking) {
+                        float dx = e.getRawX() - swipeX0;
+                        float dy = e.getRawY() - swipeY0;
+                        if (Math.abs(dx) > dp(90) && Math.abs(dx) > 2 * Math.abs(dy)) {
+                            swipeTracking = false;
+                            shiftMonth(dx < 0 ? 1 : -1);
+                            android.view.MotionEvent cancel =
+                                    android.view.MotionEvent.obtain(e);
+                            cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                            super.dispatchTouchEvent(cancel); // no tap on the date under the finger
+                            cancel.recycle();
+                            return true;
+                        }
+                    }
+                    swipeTracking = false;
+                    break;
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    swipeTracking = false;
+                    break;
+                default:
+                    break;
+            }
+        }
+        return super.dispatchTouchEvent(e);
+    }
+
     private void shiftMonth(int delta) {
         viewMonth1 += delta;
         if (viewMonth1 < 1) { viewMonth1 = 12; viewYear--; }
