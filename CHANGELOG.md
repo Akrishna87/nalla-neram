@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.8 — 2026-12-24
+
+- Fixed the Tamil spelling of Pournami (பௌர்ணமி) in Pournami, Guru
+  Pournami, Buddha Pournami and Chithra Pournami: four strings used a
+  wrong character (U+0B8C, which is not a Tamil letter) so the word
+  showed as ப஌ர்ணமி or a broken glyph. English "Pournami" and Tanglish
+  "Pournami" were already consistent everywhere.
+
 ## 2.4.7 — 2026-12-24
 
 - Swipe the calendar left for the next month and right for the previous
