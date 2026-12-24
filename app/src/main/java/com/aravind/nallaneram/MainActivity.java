@@ -1686,9 +1686,11 @@ public class MainActivity extends Activity {
                 FULL_MOON = 7, NATARAJA = 8, STAR = 9,
                 // Public-domain Raja Ravi Varma paintings (res/drawable-nodpi,
                 // see CREDITS.md), shown framed instead of drawn figures.
-                MURUGAN = 10, VISHNU = 11, SHIVA = 12, GANESHA = 13;
+                MURUGAN = 10, VISHNU = 11, SHIVA = 12, GANESHA = 13,
+                AMBIKA = 14, LAKSHMI = 15, RAMA = 16, KRISHNA = 17;
         static final String[] PAINTINGS = {"deity_murugan", "deity_vishnu",
-                "deity_shiva", "deity_ganesha"};
+                "deity_shiva", "deity_ganesha", "deity_ambika", "deity_lakshmi",
+                "deity_rama", "deity_krishna"};
         private static final java.util.Map<Integer, Bitmap> PAINT_CACHE =
                 new java.util.HashMap<>();
 
@@ -1706,6 +1708,13 @@ public class MainActivity extends Activity {
                 case "EKADASI":
                 case "VAIKUNTA_EKADASI": return VISHNU;
                 case "MAHA_SHIVARATRI": return SHIVA;
+                case "NAVARATRI":
+                case "SARASWATI_POOJA":
+                case "AYUDHA_POOJA":
+                case "VIJAYADASAMI": return AMBIKA;
+                case "VARALAKSHMI": return LAKSHMI;
+                case "RAMA_NAVAMI": return RAMA;
+                case "KRISHNA_JAYANTHI": return KRISHNA;
                 case "VISAKAM":
                 case "VAIKASI_VISAKAM":
                 case "THAI_POOSAM": return VEL;
@@ -1778,7 +1787,7 @@ public class MainActivity extends Activity {
             cy = getHeight() / 2f;
             u = Math.min(getWidth(), getHeight());
             if (u <= 0) return;
-            if (kind >= MURUGAN && kind <= GANESHA) { drawPainting(); return; }
+            if (kind >= MURUGAN && kind <= KRISHNA) { drawPainting(); return; }
             switch (kind) {
                 case HANUMAN: drawHanuman(); break;
                 case VINAYAGAR: drawVinayagar(); break;

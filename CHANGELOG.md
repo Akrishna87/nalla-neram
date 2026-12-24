@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.0 — 2026-12-24
+
+- More framed public-domain paintings (CREDITS.md): Ambika for
+  Navaratri, Saraswati Pooja, Ayudha Pooja and Vijayadasami; Sri Maha
+  Lakshmi for Varalakshmi; Rama with Sita, Lakshmana and Hanuman for
+  Rama Navami; Krishna for Krishna Jayanthi.
+
 ## 2.4.9 — 2026-12-24
 
 - Framed public-domain Raja Ravi Varma paintings (credits in
