@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.3 — 2026-12-24
+
+- Date cells are taller (96dp to 106dp) so pictures stay bigger in busy
+  cells that also carry markers.
+
 ## 2.5.2 — 2026-12-24
 
 - Pournami now shows a real NASA full-moon photo and Kiruthigai the
