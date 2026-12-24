@@ -259,6 +259,26 @@ public class CalendarTest {
         check("Subamuhurtham marks every printed Oct-Dec 2026 day (<= 3 extra)",
                 subaAll && subaExtra <= 3);
 
+        // Festival dates checked against an independent ephemeris
+        // (v2.4.3): Rama Navami (Chaitra), Shivaratri (midnight),
+        // Vinayagar Chaturthi (midday), Onam (one day).
+        check("Rama Navami 6 Apr 2025, 26 Mar 2026, 15 Apr 2027, 3 Apr 2028 only",
+                Panchangam.compute(2025, 4, 6).festivals.contains("RAMA_NAVAMI")
+                && Panchangam.compute(2026, 3, 26).festivals.contains("RAMA_NAVAMI")
+                && Panchangam.compute(2027, 4, 15).festivals.contains("RAMA_NAVAMI")
+                && Panchangam.compute(2028, 4, 3).festivals.contains("RAMA_NAVAMI")
+                && !Panchangam.compute(2026, 4, 25).festivals.contains("RAMA_NAVAMI")
+                && !Panchangam.compute(2027, 5, 14).festivals.contains("RAMA_NAVAMI"));
+        check("Maha Shivaratri 26 Feb 2025, 15 Feb 2026, 6 Mar 2027",
+                Panchangam.compute(2025, 2, 26).festivals.contains("MAHA_SHIVARATRI")
+                && Panchangam.compute(2026, 2, 15).festivals.contains("MAHA_SHIVARATRI")
+                && Panchangam.compute(2027, 3, 6).festivals.contains("MAHA_SHIVARATRI"));
+        check("Vinayagar Chaturthi 14 Sep 2026, Onam once in 2027",
+                Panchangam.compute(2026, 9, 14).festivals.contains("VINAYAGAR_CHATURTHI_FEST")
+                && !Panchangam.compute(2026, 9, 15).festivals.contains("VINAYAGAR_CHATURTHI_FEST")
+                && Panchangam.compute(2027, 9, 12).festivals.contains("ONAM")
+                && !Panchangam.compute(2027, 9, 13).festivals.contains("ONAM"));
+
         // Wall-calendar markers (v2.0)
         check("Karinaal Margazhi 6/9/11, not 5",
                 Panchangam.isKarinaal(TamilCalendar.convert(2026, 12, 21))

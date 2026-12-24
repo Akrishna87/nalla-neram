@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.4.3 — 2026-12-24
+
+- **Checked 2025–2028 against an independent ephemeris** (same
+  printed-sheet rules, separate astronomy code): all 797 monthly
+  observance dates agree except a one-day Navami boundary case
+  (21/22 Feb 2025) and the deliberate Avani-month Chathurthi.
+- Festival fixes found by that check: Rama Navami was a month wrong in
+  2026 and shown twice in 2027 (now Chaitra navami: 26 Mar 2026, 15 Apr
+  2027); Maha Shivaratri is judged at midnight (15 Feb 2026, 6 Mar
+  2027); Vinayagar Chaturthi at midday (14 Sep 2026); Onam on one day.
+- New hand-drawn pictures: a full moon with glow, craters and stars for
+  Pournami, and Nataraja in the ring of fire for Thiruvathirai.
+
 ## 2.4.2 — 2026-12-23
 
 - **Dates now match the printed Oct–Dec 2026 wall-calendar sheets.**
