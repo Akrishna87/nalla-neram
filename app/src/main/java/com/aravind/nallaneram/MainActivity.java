@@ -97,6 +97,8 @@ public class MainActivity extends Activity {
         Color.parseColor("#E4F0FE"), Color.parseColor("#E6F7E9"),
         Color.parseColor("#FFF4D6"), Color.parseColor("#FDEBD7"),
         Color.parseColor("#E8F1F8")};
+    /** Date cell height in dp (taller = bigger pictures in busy cells). */
+    private static final int CELL_H = 106;
     private static final String[] DOW_EN = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
     /** Festival codes that make the big date red (holidays/major days). */
     /** In cell-label priority order (first match wins the cell). */
@@ -674,7 +676,7 @@ public class MainActivity extends Activity {
         c.setPadding(dp(3), dp(3), dp(3), dp(2));
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
         lp.width = cellWidth();
-        lp.height = dp(96);
+        lp.height = dp(CELL_H);
         c.setLayoutParams(lp);
         GradientDrawable g = new GradientDrawable();
         g.setColor(Color.parseColor("#FFFEF5"));
@@ -766,7 +768,7 @@ public class MainActivity extends Activity {
         View c = new View(this);
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
         lp.width = cellWidth();
-        lp.height = dp(96);
+        lp.height = dp(CELL_H);
         c.setLayoutParams(lp);
         GradientDrawable g = new GradientDrawable();
         g.setColor(Color.parseColor("#FFFEF5"));
@@ -781,7 +783,7 @@ public class MainActivity extends Activity {
         c.setPadding(dp(3), dp(2), dp(3), dp(2));
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
         lp.width = cellWidth();
-        lp.height = dp(96);
+        lp.height = dp(CELL_H);
         c.setLayoutParams(lp);
         GradientDrawable bgd = new GradientDrawable();
         if (isSel) {
