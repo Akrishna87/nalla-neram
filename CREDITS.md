@@ -14,7 +14,7 @@ resized to 256x256. Licence tags were read from each file page on
 | deity_ambika.jpg | Ambika (oleographic print) | Raja Ravi Varma | PD-Art, PD-Art-100 | https://commons.wikimedia.org/wiki/File:Raja_Ravi_Varma,_Ambika_(Oleographic_print).jpg |
 | deity_lakshmi.jpg | Sri Maha Laxmi (oleograph) | Ravi Varma-style print, Mumbai | PD-India, PD-old | https://commons.wikimedia.org/wiki/File:Sri_Maha_Laxmi_oleograph.jpg |
 | deity_rama.jpg | Rama Panchayatana (lithograph) | Raja Ravi Varma | PD-Art, PD-old-100-expired | https://commons.wikimedia.org/wiki/File:Ramapanchayan,_Raja_Ravi_Varma_(Lithograph).jpg |
-| deity_krishna.jpg | Krishna with Gopikas (print) | Raja Ravi Varma press | PD-India, PD-old | https://commons.wikimedia.org/wiki/File:Krishna_with_Gopikas.jpg |
+| deity_krishna.jpg | Kaliya Mardhana (Krishna dancing on Kaliya), print | Raja Ravi Varma press | PD-India, PD-old | https://commons.wikimedia.org/wiki/File:Kaliya_Mardhana_2.jpg |
 
 Other pictures (moon, Nataraja, star, Vel, Nandi, Hanuman and so on)
 are drawn in code and are original to this app.
