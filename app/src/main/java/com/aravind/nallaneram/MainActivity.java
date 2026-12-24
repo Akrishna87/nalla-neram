@@ -1507,22 +1507,19 @@ public class MainActivity extends Activity {
      * never overflow. Refit runs on layout and whenever refit() is
      * called after setText (month navigation).
      */
-    private final java.util.Map<TextView, int[]> fitSpecs =
-            new java.util.HashMap<>();
-
     private void fitSingleLine(final TextView t, int maxSp, int minSp) {
         t.setSingleLine(true);
         t.setIncludeFontPadding(false);
         t.setTextSize(maxSp);
-        fitSpecs.put(t, new int[]{maxSp, minSp});
+        t.setTag(new int[]{maxSp, minSp}); // on the view itself: no map holding old views alive
         t.addOnLayoutChangeListener((v, l, top, r, b, ol, ot, or, ob) -> {
             if (r - l != or - ol) refit(t);
         });
     }
 
     private void refit(final TextView t) {
-        final int[] spec = fitSpecs.get(t);
-        if (spec == null) return;
+        if (!(t.getTag() instanceof int[])) return;
+        final int[] spec = (int[]) t.getTag();
         t.post(() -> {
             int w = t.getWidth() - t.getPaddingLeft() - t.getPaddingRight();
             if (w <= 0 || t.getText() == null) return;

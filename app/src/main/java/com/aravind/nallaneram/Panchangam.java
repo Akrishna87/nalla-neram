@@ -112,6 +112,7 @@ public final class Panchangam {
         public int thithiIndex;      // 1..30 (16..30 = Krishna paksha)
         public String thithiName, paksha;
         public int nakshatraIndex;   // 1..27
+        public int thithiNoon, nakshatraNoon; // at local noon (subamuhurtham)
         public int nakshatraPada;    // 1..4
         public int yogamIndex;       // 0..26 into YOGAM
         public int karanamIndex;     // 0..6 movable, 7..10 fixed (Strings.KARANAM)
@@ -121,7 +122,21 @@ public final class Panchangam {
         public List<String> festivals = new ArrayList<>();
     }
 
-    public static Day compute(int year, int month1, int dayOfMonth) {
+    private static final java.util.Map<Integer, Day> DAY_CACHE = new java.util.HashMap<>();
+
+    /** Day panchangam, memoised: the calendar asks for the same dates
+     *  many times per screen (grid, corner boxes, Important days). */
+    public static synchronized Day compute(int year, int month1, int dayOfMonth) {
+        int key = year * 10000 + month1 * 100 + dayOfMonth;
+        Day hit = DAY_CACHE.get(key);
+        if (hit != null) return hit;
+        if (DAY_CACHE.size() > 1500) DAY_CACHE.clear();
+        Day d = computeUncached(year, month1, dayOfMonth);
+        DAY_CACHE.put(key, d);
+        return d;
+    }
+
+    private static Day computeUncached(int year, int month1, int dayOfMonth) {
         Day d = new Day();
         d.year = year; d.month1 = month1; d.dayOfMonth = dayOfMonth;
         Calendar cal = Calendar.getInstance(Astro.IST);
@@ -145,6 +160,10 @@ public final class Panchangam {
             d.paksha = "Krishna paksham (theipirai)";
             d.thithiName = d.thithiIndex == 30 ? "Amavasai" : THITHI[d.thithiIndex - 16];
         }
+        long atNoon = Astro.istMillis(year, month1, dayOfMonth, (d.sunriseMin + d.sunsetMin) / 2);
+        double noonDiff = Astro.norm360(Astro.moonSidereal(atNoon) - Astro.sunSidereal(atNoon));
+        d.thithiNoon = (int) (noonDiff / 12.0) + 1;
+        d.nakshatraNoon = (int) (Astro.moonSidereal(atNoon) / (360.0 / 27.0)) + 1;
         double nakSpan = 360.0 / 27.0;
         d.nakshatraIndex = (int) (moon / nakSpan) + 1;
         d.nakshatraPada = (int) ((moon % nakSpan) / (nakSpan / 4.0)) + 1;
@@ -302,27 +321,80 @@ public final class Panchangam {
         if (th == 4 && inWindow(gm, gd, 8, 25, 9, 18)) out.add("SAMVATSARI");
         if (tm == 6 && th == 29) out.add("JAIN_DIWALI");
         if (th == 3 && inWindow(gm, gd, 4, 15, 5, 10)) out.add("AKSHAYA_TRITIYA");
-        // Thithi observances: shown on every sunrise the thithi covers
-        // (vriddhi: e.g. Amavasai on both 8 and 9 Dec 2026, highlighted
-        // on both dates with start/end times below) and also on the
-        // day it passes when kshaya (skipped between sunrises), so no
-        // observance silently disappears from a month (v2.3.1).
-        if (thithiObs(d, 11, 26)) out.add("EKADASI");
-        if (thithiObs(d, 13, 28)) out.add("PRADOSHAM");
-        if (thithiObs(d, 15)) out.add("POURNAMI");
-        if (thithiObs(d, 30)) out.add("AMAVASAI");
-        if (thithiObs(d, 6, 21)) out.add("SASHTI");
+        // Observance days follow the printed Tamil wall calendar
+        // (checked against the Oct-Dec 2026 sheets), which assign each
+        // observance by the thithi at a time of day, not at sunrise:
+        //   Ekadasi          thithi 3 h after sunrise
+        //   Sashti/Chathurthi/Ashtami/Navami  thithi 5.5 h after sunrise
+        //   Amavasai/Pournami/Sankatahara     thithi at sunset
+        //   Pradosham        thithi 1.5 h after sunset (pradosha kalam)
+        //   Kiruthigai/Thiruvonam             nakshatram at sunset
+        // The first day it holds is the observance day (a thithi
+        // skipped between two such moments, kshaya, is shown on the
+        // day it passes).
+        if (thithiObsAt(d, false, 180, 11, 26)) out.add("EKADASI");
+        if (thithiObsAt(d, true, 90, 13, 28)) out.add("PRADOSHAM");
+        if (thithiObsAt(d, true, 0, 15)) out.add("POURNAMI");
+        if (thithiObsAt(d, true, 0, 30)) out.add("AMAVASAI");
+        if (thithiObsAt(d, false, 330, 6, 21)) out.add("SASHTI");
         // Monthly valarpirai Chathurthi (every month). The annual
         // Vinayagar Chaturthi is the Avani one above (_FEST) only.
-        if (tm != 4 && isThithiObservance(d, 4)) out.add("CHATHURTHI");
-        if (isThithiObservance(d, 19)) out.add("SANKATAHARA_CHATURTHI");
-        if (thithiObs(d, 8, 23)) out.add("ASHTAMI");
-        if (thithiObs(d, 9, 24)) out.add("NAVAMI");
-        if (nakshatraObs(d, 3)) out.add("KIRUTHIGAI");
+        if (tm != 4 && thithiObsAt(d, false, 330, 4)) out.add("CHATHURTHI");
+        if (thithiObsAt(d, true, 0, 19)) out.add("SANKATAHARA_CHATURTHI");
+        if (thithiObsAt(d, false, 330, 8, 23)) out.add("ASHTAMI");
+        if (thithiObsAt(d, false, 330, 9, 24)) out.add("NAVAMI");
+        if (nakshatraObsSunset(d, 3)) out.add("KIRUTHIGAI");
         if (nakshatraObs(d, 16)) out.add("VISAKAM");
         if (nakshatraObs(d, 8)) out.add("POOSAM");
-        if (nakshatraObs(d, 22)) out.add("THIRUVONAM");
+        if (nakshatraObsSunset(d, 22)) out.add("THIRUVONAM");
         return out;
+    }
+
+    /** Thithi index at a reference moment: minutes after sunrise or
+     *  after sunset on the given IST date. */
+    static int thithiRef(int year, int month1, int day, boolean fromSunset, int offMin) {
+        int[] ss = Astro.sunriseSunset(year, month1, day);
+        long at = Astro.istMillis(year, month1, day, (fromSunset ? ss[1] : ss[0]) + offMin);
+        double diff = Astro.norm360(Astro.moonSidereal(at) - Astro.sunSidereal(at));
+        return (int) (diff / 12.0) + 1;
+    }
+
+    /** Observance day for a thithi, judged at a reference moment of the
+     *  day (see festivals()): the first day the thithi holds at that
+     *  moment, or the day it passes when skipped between two days. */
+    static boolean thithiObsAt(Day d, boolean fromSunset, int offMin, int... targets) {
+        int cur = thithiRef(d.year, d.month1, d.dayOfMonth, fromSunset, offMin);
+        int[] p = offsetDate(d, -1);
+        int prev = thithiRef(p[0], p[1], p[2], fromSunset, offMin);
+        for (int t : targets) {
+            if (cur == t) {
+                if (prev != t) return true;
+                continue;
+            }
+            int step = (cur - prev + 30) % 30;
+            int toTarget = (t - prev + 30) % 30;
+            if (toTarget > 0 && toTarget < step) return true;
+        }
+        return false;
+    }
+
+    static int nakshatraSunset(int year, int month1, int day) {
+        int[] ss = Astro.sunriseSunset(year, month1, day);
+        long at = Astro.istMillis(year, month1, day, ss[1]);
+        return (int) (Astro.moonSidereal(at) / (360.0 / 27.0)) + 1;
+    }
+
+    /** Nakshatra observance judged at sunset (Kiruthigai, Thiruvonam
+     *  vratham): the first day it holds at sunset, or the day it is
+     *  skipped over. */
+    static boolean nakshatraObsSunset(Day d, int target) {
+        int cur = nakshatraSunset(d.year, d.month1, d.dayOfMonth);
+        int[] p = offsetDate(d, -1);
+        int prev = nakshatraSunset(p[0], p[1], p[2]);
+        if (cur == target) return prev != target;
+        int step = (cur - prev + 27) % 27;
+        int toTarget = (target - prev + 27) % 27;
+        return toTarget > 0 && toTarget < step;
     }
 
     /** Thithi observance on this date: thithi at sunrise (both days
@@ -592,10 +664,12 @@ public final class Panchangam {
 
     /** Karinaal: fixed Tamil-month days printed in wall calendars as
      *  unsuitable for new beginnings (commonly printed list, 35 days;
-     *  some calendars differ by a day or two). Index = Tamil month. */
+     *  some calendars differ by a day or two). Index = Tamil month.
+     *  Karthigai 7 added and Margazhi 11 dropped to match the Oct-Dec
+     *  2026 printed sheets (karinaal 23 Nov, none on 26 Dec). */
     static final int[][] KARINAAL = {
         {6, 15}, {7, 16, 17, 24}, {1, 6}, {2, 10, 20}, {2, 9, 28}, {16, 29},
-        {6, 20}, {1, 10, 17}, {6, 9, 11}, {1, 2, 3, 11, 17}, {15, 16, 17}, {6, 15, 19}
+        {6, 20}, {1, 7, 10, 17}, {6, 9}, {1, 2, 3, 11, 17}, {15, 16, 17}, {6, 15, 19}
     };
 
     public static boolean isKarinaal(TamilCalendar.TamilDate td) {
@@ -603,23 +677,22 @@ public final class Panchangam {
         return false;
     }
 
-    /** Subamuhurtham day (approximate): the five-element screen printed
-     *  calendars use in simplified form — favourable weekday (not Tue/Sat),
-     *  favourable thithi, one of the 11 marriage nakshatrams, no avoided
-     *  yogam, no Vishti karanam, and not a karinaal. Printed calendars
-     *  apply further rules, so this is a reference marker only. */
+    /** Subamuhurtham day (approximate, calibrated on the Oct-Dec 2026
+     *  printed sheets): not in Aadi, Purattasi or Margazhi; not Tue/Sat;
+     *  a marriage nakshatram at sunrise or noon; thithi at noon not
+     *  Pratamai, Navami, Dasami, Dvadasi or Pournami; and not a
+     *  karinaal. Printed calendars apply further rules (lagna, tara
+     *  bala), so this is a reference marker only. */
     public static boolean isSubamuhurtham(Day d) {
+        int tm = d.tamil.monthIndex;
+        if (tm == 3 || tm == 5 || tm == 8) return false;
         if (d.weekday == 2 || d.weekday == 6) return false;
-        int th = d.thithiIndex > 15 ? d.thithiIndex - 15 : d.thithiIndex;
-        if (!(th == 2 || th == 3 || th == 5 || th == 7 || th == 10 || th == 11 || th == 13))
-            return false;
-        int[] nak = {4, 5, 10, 12, 13, 15, 17, 19, 21, 22, 27};
+        int th = d.thithiNoon > 15 ? d.thithiNoon - 15 : d.thithiNoon;
+        if (th == 1 || th == 9 || th == 10 || th == 12 || th == 15) return false;
+        int[] nak = {4, 5, 8, 10, 12, 13, 15, 17, 19, 21, 22, 26, 27};
         boolean nakOk = false;
-        for (int n : nak) if (n == d.nakshatraIndex) nakOk = true;
+        for (int n : nak) if (n == d.nakshatraIndex || n == d.nakshatraNoon) nakOk = true;
         if (!nakOk) return false;
-        int[] badYogam = {0, 5, 8, 9, 12, 14, 16, 18, 26};
-        for (int y : badYogam) if (y == d.yogamIndex) return false;
-        if (d.karanamIndex == 6) return false; // Vishti
         return !isKarinaal(d.tamil);
     }
 

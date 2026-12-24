@@ -187,6 +187,78 @@ public class CalendarTest {
                         && !hasTamil(Strings.NALLA_NERAM_L[Strings.EN])
                         && Strings.paksha(Strings.EN, 11).equals("Waxing moon"));
 
+        // Printed wall-calendar sheets, Oct-Dec 2026 (mahacalendar):
+        // observance days, karinaal days and Tamil month starts.
+        int[][][] printed = {
+            // {month, day...} per observance, Oct/Nov/Dec
+            {{10, 6, 22}, {11, 5, 20}, {12, 4, 20}},   // Ekadasi
+            {{10, 8, 23}, {11, 6, 22}, {12, 6, 21}},   // Pradosham
+            {{10, 10}, {11, 8}, {12, 8}},              // Amavasai
+            {{10, 25}, {11, 24}, {12, 23}},            // Pournami
+            {{10, 29}, {11, 27}, {12, 27}},            // Sankatahara Chaturthi
+            {{10, 27}, {11, 24}, {12, 21}},            // Kiruthigai
+            {{10, 19}, {11, 16}, {12, 13}},            // Thiruvonam
+            {{10, 3, 18}, {11, 2, 17}, {12, 1, 17, 31}}, // Ashtami
+            {{10, 4, 19}, {11, 3, 18}, {12, 2, 18}},   // Navami
+            {{10, 14}, {11, 13}, {12, 13}},            // Chathurthi
+        };
+        String[] printedCodes = {"EKADASI", "PRADOSHAM", "AMAVASAI", "POURNAMI",
+                "SANKATAHARA_CHATURTHI", "KIRUTHIGAI", "THIRUVONAM", "ASHTAMI",
+                "NAVAMI", "CHATHURTHI"};
+        boolean printedOk = true;
+        String printedWhy = "";
+        for (int c = 0; c < printedCodes.length; c++) {
+            for (int[] row : printed[c]) {
+                int m = row[0];
+                int dim = new int[]{0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}[m];
+                java.util.List<Integer> got = new ArrayList<>();
+                for (int dd = 1; dd <= dim; dd++) {
+                    if (Panchangam.compute(2026, m, dd).festivals.contains(printedCodes[c])) got.add(dd);
+                }
+                java.util.List<Integer> want = new ArrayList<>();
+                for (int i = 1; i < row.length; i++) want.add(row[i]);
+                if (!got.equals(want)) {
+                    printedOk = false;
+                    printedWhy += " " + printedCodes[c] + " m" + m + " got " + got + " want " + want;
+                }
+            }
+        }
+        if (!printedWhy.isEmpty()) System.out.println("printed-sheet diff:" + printedWhy);
+        check("Observance days match the printed Oct-Dec 2026 sheets", printedOk);
+        int[][] printedKarinaal = {{10, 3, 16, 23}, {11, 6, 17, 23, 26}, {12, 3, 21, 24}};
+        boolean kariOk = true;
+        for (int[] row : printedKarinaal) {
+            int dim = row[0] == 11 ? 30 : 31;
+            java.util.List<Integer> got = new ArrayList<>();
+            for (int dd = 1; dd <= dim; dd++) {
+                if (Panchangam.isKarinaal(TamilCalendar.convert(2026, row[0], dd))) got.add(dd);
+            }
+            java.util.List<Integer> want = new ArrayList<>();
+            for (int i = 1; i < row.length; i++) want.add(row[i]);
+            if (!got.equals(want)) kariOk = false;
+        }
+        check("Karinaal days match the printed Oct-Dec 2026 sheets", kariOk);
+        TamilCalendar.TamilDate oct1 = TamilCalendar.convert(2026, 10, 1);
+        TamilCalendar.TamilDate oct18 = TamilCalendar.convert(2026, 10, 18);
+        check("1 Oct 2026 = Purattasi 14, 18 Oct = Aippasi 1 (printed sheet)",
+                oct1.monthIndex == 5 && oct1.day == 14
+                && oct18.monthIndex == 6 && oct18.day == 1);
+        int[][] printedSuba = {{10, 25, 30}, {11, 1, 11, 13, 15, 16, 20, 29}, {12, 4, 6, 10, 13, 14}};
+        boolean subaAll = true;
+        int subaExtra = 0;
+        for (int[] row : printedSuba) {
+            int dim = row[0] == 11 ? 30 : 31;
+            java.util.Set<Integer> want = new java.util.HashSet<>();
+            for (int i = 1; i < row.length; i++) want.add(row[i]);
+            for (int dd = 1; dd <= dim; dd++) {
+                boolean got = Panchangam.isSubamuhurtham(Panchangam.compute(2026, row[0], dd));
+                if (want.contains(dd) && !got) subaAll = false;
+                if (!want.contains(dd) && got) subaExtra++;
+            }
+        }
+        check("Subamuhurtham marks every printed Oct-Dec 2026 day (<= 3 extra)",
+                subaAll && subaExtra <= 3);
+
         // Wall-calendar markers (v2.0)
         check("Karinaal Margazhi 6/9/11, not 5",
                 Panchangam.isKarinaal(TamilCalendar.convert(2026, 12, 21))
@@ -432,9 +504,9 @@ public class CalendarTest {
         amaStart.setTimeInMillis(amaSpan8[0]);
         java.util.Calendar amaEnd = java.util.Calendar.getInstance(Astro.IST);
         amaEnd.setTimeInMillis(amaSpan8[1]);
-        check("Amavasai on both 8 and 9 Dec 2026, same span",
+        check("Amavasai on 8 Dec 2026 only (printed sheet), span covers 8-9",
                 ama8.festivals.contains("AMAVASAI")
-                && ama9.festivals.contains("AMAVASAI")
+                && !ama9.festivals.contains("AMAVASAI")
                 && amaSpan8[0] == amaSpan9[0] && amaSpan8[1] == amaSpan9[1]);
         check("Amavasai span starts 8 Dec, ends 9 Dec 2026 (approx)",
                 amaStart.get(java.util.Calendar.DAY_OF_MONTH) == 8
@@ -444,18 +516,18 @@ public class CalendarTest {
                 && amaSpan8[1] > amaSpan8[0]
                 && (amaSpan8[1] - amaSpan8[0]) > 18L * 3600000L
                 && (amaSpan8[1] - amaSpan8[0]) < 32L * 3600000L);
-        Panchangam.Day pournami = Panchangam.compute(2026, 12, 24);
+        Panchangam.Day pournami = Panchangam.compute(2026, 12, 23);
         long[] pourSpan = Panchangam.observanceSpan("POURNAMI", pournami);
         java.util.Calendar pourStart = java.util.Calendar.getInstance(Astro.IST);
         pourStart.setTimeInMillis(pourSpan[0]);
         java.util.Calendar pourEnd = java.util.Calendar.getInstance(Astro.IST);
         pourEnd.setTimeInMillis(pourSpan[1]);
-        check("Pournami 24 Dec 2026 labelled, span 23-24 Dec approx",
+        check("Pournami 23 Dec 2026 labelled (printed sheet), span 23-24 Dec approx",
                 pournami.festivals.contains("POURNAMI")
                 && pourStart.get(java.util.Calendar.DAY_OF_MONTH) == 23
                 && pourEnd.get(java.util.Calendar.DAY_OF_MONTH) == 24);
-        Panchangam.Day kiruthigai = Panchangam.compute(2026, 12, 22);
-        check("Kiruthigai 22 Dec 2026 labelled with span",
+        Panchangam.Day kiruthigai = Panchangam.compute(2026, 12, 21);
+        check("Kiruthigai 21 Dec 2026 labelled with span (printed sheet)",
                 kiruthigai.festivals.contains("KIRUTHIGAI")
                 && Panchangam.observanceSpan("KIRUTHIGAI", kiruthigai) != null
                 && Strings.festival(Strings.EN, "KIRUTHIGAI").equals("Kiruthigai"));
@@ -463,9 +535,9 @@ public class CalendarTest {
                 Panchangam.compute(2026, 12, 13));
         long[] thiru14 = Panchangam.observanceSpan("THIRUVONAM",
                 Panchangam.compute(2026, 12, 14));
-        check("Thiruvonam 13+14 Dec 2026 share one span",
+        check("Thiruvonam 13 Dec 2026 only (printed sheet), one span",
                 Panchangam.compute(2026, 12, 13).festivals.contains("THIRUVONAM")
-                && Panchangam.compute(2026, 12, 14).festivals.contains("THIRUVONAM")
+                && !Panchangam.compute(2026, 12, 14).festivals.contains("THIRUVONAM")
                 && thiru13[0] == thiru14[0] && thiru13[1] == thiru14[1]);
         check("Poosam 26 Dec 2026 labelled with span",
                 Panchangam.compute(2026, 12, 26).festivals.contains("POOSAM")
@@ -490,20 +562,17 @@ public class CalendarTest {
                         new String[]{"AMAVASAI", "POURNAMI", "KIRUTHIGAI",
                                 "EKADASI", "PRADOSHAM", "SASHTI",
                                 "CHATHURTHI", "SANKATAHARA_CHATURTHI"}));
-        Panchangam.Day dec22 = Panchangam.compute(2026, 12, 22);
-        Panchangam.Day dec24 = Panchangam.compute(2026, 12, 24);
+        Panchangam.Day dec21 = Panchangam.compute(2026, 12, 21);
+        Panchangam.Day dec23 = Panchangam.compute(2026, 12, 23);
         Panchangam.Day dec20 = Panchangam.compute(2026, 12, 20);
         Panchangam.Day dec13 = Panchangam.compute(2026, 12, 13);
-        check("Kiruthigai 22 Dec 2026 in cell data behind Pradosham",
-                dec22.festivals.contains("PRADOSHAM")
-                && dec22.festivals.contains("KIRUTHIGAI")
-                && Panchangam.cellSecondaryCodes(dec22, "PRADOSHAM")
+        check("Kiruthigai 21 Dec 2026 in cell data behind Pradosham",
+                dec21.festivals.contains("PRADOSHAM")
+                && dec21.festivals.contains("KIRUTHIGAI")
+                && Panchangam.cellSecondaryCodes(dec21, "PRADOSHAM")
                         .contains("KIRUTHIGAI"));
-        check("Pournami 24 Dec 2026 in cell data behind Thiruvathirai",
-                dec24.festivals.contains("THIRUVATHIRAI")
-                && dec24.festivals.contains("POURNAMI")
-                && Panchangam.cellSecondaryCodes(dec24, "THIRUVATHIRAI")
-                        .contains("POURNAMI"));
+        check("Pournami 23 Dec 2026 in cell data",
+                dec23.festivals.contains("POURNAMI"));
         check("Ekadasi 20 Dec 2026 secondary behind Vaikunta Ekadasi",
                 Panchangam.cellSecondaryCodes(dec20, "VAIKUNTA_EKADASI")
                         .contains("EKADASI"));
