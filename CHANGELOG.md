@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.6 — 2026-12-24
+
+- The thithi name at the top of each date cell is now the midday thithi,
+  as on printed sheets, so the Pournami cell (23 Dec 2026) says
+  Pournami instead of "Chaturdasi", and the 24 Dec cell no longer says
+  Pournami above a Thiruvathirai picture. The day detail page still
+  lists the sunrise panchangam, labelled as such.
+
 ## 2.4.5 — 2026-12-24
 
 - Thithi names in date cells ("Chaturthi", "Panchami", "Pournami") and
