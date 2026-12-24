@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.4.4 — 2026-12-24
+
+- Corner boxes (Fasting days, Subamuhurtham, Karinaal) shrink their text
+  to fit the cell, so the last line is no longer cut off.
+- Month title no longer loses the end of "2026" in Tamil.
+- Thithi name at the top of picture cells shrinks instead of showing
+  "Chatu…", "Panc…", "Pourn…".
+- Subamuhurtham / karinaal markers on festival days have their own line
+  (10 Dec 2026 Chandra Darisanam now shows the subamuhurtham marker).
+- Nataraja redrawn as a bold four-armed dancer with drum and flame in
+  the ring of fire, readable at cell size; Poosam now has a drawn
+  golden star instead of an emoji.
+- Cross-checked all 365 days of 2026 against an independent ephemeris:
+  thithi and nakshatram at sunrise match every day; sunrise/sunset
+  within 1.5 min; Tamil month starts match the sankranti times (with the
+  printed-sheet rule that a sankranti after sunset starts next day, and
+  the Purattasi 2026 sheet exception).
+
 ## 2.4.3 — 2026-12-24
 
 - **Checked 2025–2028 against an independent ephemeris** (same

@@ -640,8 +640,13 @@ public class MainActivity extends Activity {
         t.setMaxLines(2);
         c.addView(t);
         TextView b = tv(box[1], 8, Color.parseColor("#333333"));
-        b.setTextSize(8);
-        c.addView(b);
+        b.setIncludeFontPadding(false);
+        // Long lists (fasting days) shrink to fit the cell instead of
+        // being cut off at the bottom (v2.4.4).
+        b.setAutoSizeTextTypeUniformWithConfiguration(5, 9, 1,
+                TypedValue.COMPLEX_UNIT_SP);
+        c.addView(b, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return c;
     }
 
@@ -759,9 +764,12 @@ public class MainActivity extends Activity {
         top.setOrientation(LinearLayout.HORIZONTAL);
         TextView thithi = tv(Strings.thithiName(lang, pd.thithiIndex), 8,
                 Color.parseColor("#444444"));
-        thithi.setTextSize(8);
         thithi.setSingleLine(true);
-        thithi.setEllipsize(TextUtils.TruncateAt.END);
+        thithi.setIncludeFontPadding(false);
+        // Shrinks (down to 5sp) instead of "Chatu..." when the date
+        // number shares the row (v2.4.4).
+        thithi.setAutoSizeTextTypeUniformWithConfiguration(5, 8, 1,
+                TypedValue.COMPLEX_UNIT_SP);
         top.addView(thithi, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (picture) {
@@ -786,9 +794,6 @@ public class MainActivity extends Activity {
                 else if (festCode.equals("NAVAMI")) { icon = "\u25B2"; iconColor = SYMBOL_NAVY; }
                 else if (festCode.equals("CHANDRA_DARISANAM")) { icon = "\uD83C\uDF19"; }
                 else if (festCode.equals("KIRUTHIGAI")) { icon = "\u2605"; iconColor = SYMBOL_NAVY; }
-                if (suba && !festCode.equals("AMAVASAI"))
-                    label += " " + Strings.SUBAMUHURTHAM_CELL_ICON;
-                if (kari) label += " \u2600";
             } else if (suba) {
                 // Hindu kalyanam couple drawn below, not a heart and
                 // not a Christian bride (Aravind, v2.3.0)
@@ -797,7 +802,6 @@ public class MainActivity extends Activity {
                 label = Strings.SUBAMUHURTHAM[lang];
                 int cut = label.indexOf(" (");
                 if (cut > 0) label = label.substring(0, cut);
-                if (kari) label += " \u2600";
             } else {
                 icon = "\u2600";
                 iconColor = Color.parseColor("#E87722");
@@ -835,15 +839,25 @@ public class MainActivity extends Activity {
             // never hidden this way.
             List<String> secondary =
                     Panchangam.cellSecondaryCodes(pd, festCode);
+            // Subamuhurtham / karinaal markers for a festival day get
+            // their own small line (Chandra Darisanam 10 Dec 2026 hid
+            // the subamuhurtham marker in a truncated label).
+            String marks = "";
+            if (festCode != null) {
+                if (suba && !festCode.equals("AMAVASAI"))
+                    marks += Strings.SUBAMUHURTHAM_CELL_ICON;
+                if (kari) marks += (marks.isEmpty() ? "" : " ") + "\u2600";
+            }
             TextView fest = tv(label, 8, Color.parseColor("#8A1F1F"));
             fest.setTextSize(8);
             fest.setGravity(Gravity.CENTER);
-            fest.setMaxLines(secondary.isEmpty() ? 2 : 1);
+            fest.setMaxLines(secondary.isEmpty() && marks.isEmpty() ? 2 : 1);
             fest.setEllipsize(TextUtils.TruncateAt.END);
             fest.setIncludeFontPadding(false);
             c.addView(fest);
-            if (!secondary.isEmpty()) {
+            if (!secondary.isEmpty() || !marks.isEmpty()) {
                 StringBuilder sb = new StringBuilder();
+                if (!marks.isEmpty()) sb.append(marks);
                 for (String code : secondary) {
                     if (sb.length() > 0) sb.append("  ");
                     sb.append(secondarySymbol(code)).append(" ")
@@ -1530,7 +1544,7 @@ public class MainActivity extends Activity {
             Paint paint = new Paint(t.getPaint());
             paint.setTextSize(maxPx);
             float tw = paint.measureText(t.getText().toString());
-            float sizePx = tw > w ? Math.max(minPx, maxPx * w / tw) : maxPx;
+            float sizePx = tw > w * 0.94f ? Math.max(minPx, maxPx * w * 0.94f / tw) : maxPx;
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx);
         });
     }
@@ -1620,7 +1634,7 @@ public class MainActivity extends Activity {
     static final class DeityIconView extends View {
         static final int HANUMAN = 0, NANDI = 1, VINAYAGAR = 2,
                 MODAKAM = 3, VEL = 4, HINDU_COUPLE = 5, MAATTU_COW = 6,
-                FULL_MOON = 7, NATARAJA = 8;
+                FULL_MOON = 7, NATARAJA = 8, STAR = 9;
 
         /** Drawn figure for a cell, or -1 for a text/emoji picture. */
         static int kindFor(String festCode, boolean subamuhurtham) {
@@ -1639,6 +1653,7 @@ public class MainActivity extends Activity {
                 case "PANGUNI_UTHIRAM": return HINDU_COUPLE;
                 case "MAATTU_PONGAL": return MAATTU_COW;
                 case "POURNAMI": return FULL_MOON;
+                case "POOSAM": return STAR;
                 case "THIRUVATHIRAI": return NATARAJA;
                 default: return -1;
             }
@@ -1713,6 +1728,7 @@ public class MainActivity extends Activity {
                 case MAATTU_COW: drawMaattuCow(); break;
                 case FULL_MOON: drawFullMoon(); break;
                 case NATARAJA: drawNataraja(); break;
+                case STAR: drawStar(); break;
                 default: drawNandi(); break;
             }
         }
@@ -2014,63 +2030,76 @@ public class MainActivity extends Activity {
         }
 
         /** Thiruvathirai (Arudra Darisanam): Nataraja dancing in the
-         *  ring of fire on a lotus pedestal, hand-drawn in code. */
+         *  ring of fire. Bold dark silhouette on a gold disc so it
+         *  still reads at cell size (v2.4.4, previewed before porting). */
         private void drawNataraja() {
             String fire = "#E8531E", fire2 = "#F2A31E", gold = "#F2B01E",
-                    skin = "#E9E4F2", shade = "#8E87A8", dark = "#5A3A1C",
-                    red = "#C21807";
-            // Ring of fire (prabhamandala) with flame tongues
-            stroke(fire, 4.5f);
-            canvas.drawArc(new RectF(x(8), y(4), x(92), y(88)), 0, 360, false, paint);
-            for (int i = 0; i < 20; i++) {
-                double a = Math.PI * 2 * i / 20.0;
-                float bx = 50 + (float) (Math.cos(a) * 42), by = 46 + (float) (Math.sin(a) * 42);
-                float tx = 50 + (float) (Math.cos(a + 0.12) * 49), ty = 46 + (float) (Math.sin(a + 0.12) * 49);
-                float cx2 = 50 + (float) (Math.cos(a + 0.24) * 42), cy2 = 46 + (float) (Math.sin(a + 0.24) * 42);
-                poly(new float[]{bx, by, tx, ty, cx2, cy2}, i % 2 == 0 ? fire : fire2);
+                    ink = "#3B1A08", red = "#C21807";
+            circle(50, 50, 48, fire);
+            for (int i = 0; i < 18; i++) {
+                double a = Math.PI * 2 * i / 18.0;
+                poly(new float[]{
+                        50 + (float) (Math.cos(a - 0.12) * 46), 50 + (float) (Math.sin(a - 0.12) * 46),
+                        50 + (float) (Math.cos(a) * 53), 50 + (float) (Math.sin(a) * 53),
+                        50 + (float) (Math.cos(a + 0.12) * 46), 50 + (float) (Math.sin(a + 0.12) * 46)},
+                        i % 2 == 0 ? fire : fire2);
             }
-            circle(50, 46, 36, "#FFF3D6");
-            // Lotus pedestal
-            oval(24, 88, 76, 99, "#C75B12");
-            for (int i = 0; i < 5; i++) {
-                float px = 30 + i * 10;
-                poly(new float[]{px - 5, 92, px, 80, px + 5, 92}, i % 2 == 0 ? "#E75480" : "#F4A6C0");
+            circle(50, 50, 40, "#FFE9A8");
+            // Lotus pedestal + Apasmara under the right foot
+            oval(28, 88, 72, 97, "#C75B12");
+            oval(36, 82, 62, 89, ink);
+            circle(60, 81, 4, ink);
+            // Standing right leg, raised left leg bent across
+            line(47, 60, 45, 81, ink, 8);
+            line(53, 60, 68, 62, ink, 7);
+            line(68, 62, 62, 76, ink, 6);
+            circle(61, 78, 3.5f, ink);
+            // Torso and red waist cloth
+            roundRect(42, 35, 58, 62, 7, ink);
+            poly(new float[]{42, 54, 58, 54, 67, 73, 38, 73}, red);
+            // Four arms: damaru (right), flame (left), abhaya, gajahasta
+            line(57, 40, 69, 36, ink, 5.5f);
+            circle(70, 35, 4, ink);
+            line(43, 40, 31, 36, ink, 5.5f);
+            circle(30, 35, 4, ink);
+            line(58, 47, 74, 47, ink, 5.5f);
+            circle(76, 47, 4.5f, ink);
+            line(42, 47, 36, 62, ink, 5.5f);
+            // Damaru (hourglass drum) and flame
+            poly(new float[]{68, 17, 80, 17, 74, 26}, gold);
+            poly(new float[]{68, 35, 80, 35, 74, 26}, gold);
+            circle(74, 26, 1.6f, ink);
+            poly(new float[]{20, 35, 32, 35, 26, 15}, "#D32F00");
+            poly(new float[]{23, 35, 29, 35, 26, 22}, "#FFD23F");
+            // Matted locks, head, third eye, crown
+            line(43, 26, 30, 40, ink, 3.5f);
+            line(57, 26, 70, 40, ink, 3.5f);
+            circle(50, 25, 9, ink);
+            circle(50, 22, 1.8f, red);
+            poly(new float[]{43, 19, 57, 19, 54, 9, 50, 5, 46, 9}, gold);
+        }
+
+        /** Poosam: a bold eight-point star with glow on a night disc. */
+        private void drawStar() {
+            circle(50, 50, 48, "#1B2A57");
+            circle(50, 50, 38, "#26397A");
+            circle(50, 50, 28, "#3B4F94");
+            float[] pts = new float[32];
+            for (int i = 0; i < 16; i++) {
+                double a = -Math.PI / 2 + Math.PI * i / 8.0;
+                float rr = i % 2 == 0 ? 40 : 15;
+                pts[2 * i] = 50 + (float) (Math.cos(a) * rr);
+                pts[2 * i + 1] = 50 + (float) (Math.sin(a) * rr);
             }
-            // Apasmara (dwarf) crouched under the right foot
-            oval(34, 80, 62, 90, dark);
-            circle(60, 80, 4, dark);
-            // Legs: right leg planted, left leg lifted across
-            line(46, 66, 44, 82, shade, 7);
-            line(52, 64, 66, 70, shade, 7);
-            line(66, 70, 62, 60, shade, 6);
-            // Torso, waist cloth, sacred thread
-            roundRect(40, 38, 60, 66, 7, skin);
-            poly(new float[]{40, 58, 60, 58, 66, 72, 36, 72}, red);
-            line(40, 40, 59, 62, "#FFFFFF", 2.2f);
-            // Four arms
-            line(58, 42, 76, 28, skin, 5);   // upper right with damaru
-            line(42, 42, 24, 28, skin, 5);   // upper left with flame
-            line(58, 48, 74, 48, skin, 5);   // lower right: abhaya
-            line(42, 50, 30, 62, skin, 5);   // lower left: gajahasta
-            circle(79, 47, 4.5f, skin);
-            // Damaru (two cones)
-            poly(new float[]{74, 18, 82, 18, 78, 26}, gold);
-            poly(new float[]{74, 34, 82, 34, 78, 26}, gold);
-            // Flame in the other hand
-            poly(new float[]{20, 28, 28, 28, 24, 12}, fire);
-            poly(new float[]{22, 28, 26, 28, 24, 18}, fire2);
-            // Head, third eye, matted locks flying out, crescent
-            line(44, 20, 14, 22, dark, 3.5f);
-            line(56, 20, 86, 22, dark, 3.5f);
-            line(45, 24, 18, 36, dark, 3);
-            line(55, 24, 82, 36, dark, 3);
-            circle(50, 26, 10, skin);
-            oval(40, 12, 60, 22, dark);
-            circle(50, 25, 1.5f, red);
-            circle(46, 28, 1.2f, "#262626");
-            circle(54, 28, 1.2f, "#262626");
-            stroke(gold, 2);
-            canvas.drawArc(new RectF(x(42), y(4), x(58), y(14)), 200, 140, false, paint);
+            poly(pts, "#F2B01E");
+            for (int i = 0; i < 16; i++) {
+                double a = -Math.PI / 2 + Math.PI * i / 8.0;
+                float rr = i % 2 == 0 ? 30 : 12;
+                pts[2 * i] = 50 + (float) (Math.cos(a) * rr);
+                pts[2 * i + 1] = 50 + (float) (Math.sin(a) * rr);
+            }
+            poly(pts, "#FFE27A");
+            circle(50, 50, 7, "#FFF6D0");
         }
 
         private void garland(float cxg, float top) {
