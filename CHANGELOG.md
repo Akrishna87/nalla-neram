@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.4.2 — 2026-12-23
+
+- **Dates now match the printed Oct–Dec 2026 wall-calendar sheets.**
+  Observance days were taken from the thithi at sunrise, which put
+  most of them a day later than the printed sheets. Each is now
+  judged at the time of day the printed calendars use: Ekadasi 3 h
+  after sunrise; Sashti, Chathurthi, Ashtami, Navami 5.5 h after
+  sunrise; Amavasai, Pournami, Sankatahara Chaturthi at sunset;
+  Pradosham 1.5 h after sunset; Kiruthigai and Thiruvonam by the
+  nakshatram at sunset. Amavasai is now 8 Dec only, Pournami 23 Dec,
+  Kiruthigai 21 Dec, Pradosham 21 Dec, Thiruvonam 13 Dec (was 8+9,
+  24, 22, 22, 13+14). All three months match the sheets exactly.
+- Karinaal table: Karthigai 7 added (23 Nov), Margazhi 11 dropped
+  (no karinaal on 26 Dec), as printed.
+- Purattasi 2026 starts 18 Sep (1 Oct = Purattasi 14), as printed;
+  fixes the early-Oct Tamil dates and karinaal days.
+- Subamuhurtham: no longer in Aadi, Purattasi or Margazhi; rule
+  recalibrated on the printed sheets (all 14 printed days marked, 2
+  extra in Oct/Nov). Still approximate.
+- Faster: day panchangam is memoised, so tapping a date no longer
+  recomputes the whole month several times.
+- Fixed a small memory leak when changing language/theme (header text
+  views were never released).
+- Unit tests: printed-sheet regression tests for all of the above;
+  six tests that expected the old sunrise dates updated.
+
 ## 2.4.1 — 2026-12-23
 
 - **Kiruthigai / Pournami visible in the date cell (Aravind:

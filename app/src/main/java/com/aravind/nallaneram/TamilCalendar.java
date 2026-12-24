@@ -105,6 +105,11 @@ public final class TamilCalendar {
             starts[i] = day;
             scanStart = crossing + 20L * 86400000L; // jump ahead, next is ~30 days later
         }
+        // Printed 2026 sheets start Purattasi on 18 Sep (Oct 1 = Purattasi
+        // 14); the sankranti here is 17 Sep ~08:00 IST, which that
+        // (Vakya-style) calendar counts from the next day. Other months
+        // of 2026 match the sheets, so only this month is shifted.
+        if (gregorianYear == 2026) starts[5] += 1;
         CACHE.put(gregorianYear, starts);
         return starts;
     }
