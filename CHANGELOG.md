@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.9 — 2026-12-24
+
+- Framed public-domain Raja Ravi Varma paintings (credits in
+  CREDITS.md): Murugan for Sashti/Kanda Sashti, Ganesha for Chathurthi,
+  Sankatahara Chaturthi and Vinayagar Chaturthi, Vishnu (Seshanarayana)
+  for Ekadasi/Vaikunta Ekadasi, and Shiva for Maha Shivaratri. They
+  replace the drawn modakam plate, Om picture and Vel on those days.
+
 ## 2.4.8 — 2026-12-24
 
 - Fixed the Tamil spelling of Pournami (பௌர்ணமி) in Pournami, Guru

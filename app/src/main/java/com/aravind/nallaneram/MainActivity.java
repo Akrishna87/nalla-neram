@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -1681,7 +1683,14 @@ public class MainActivity extends Activity {
     static final class DeityIconView extends View {
         static final int HANUMAN = 0, NANDI = 1, VINAYAGAR = 2,
                 MODAKAM = 3, VEL = 4, HINDU_COUPLE = 5, MAATTU_COW = 6,
-                FULL_MOON = 7, NATARAJA = 8, STAR = 9;
+                FULL_MOON = 7, NATARAJA = 8, STAR = 9,
+                // Public-domain Raja Ravi Varma paintings (res/drawable-nodpi,
+                // see CREDITS.md), shown framed instead of drawn figures.
+                MURUGAN = 10, VISHNU = 11, SHIVA = 12, GANESHA = 13;
+        static final String[] PAINTINGS = {"deity_murugan", "deity_vishnu",
+                "deity_shiva", "deity_ganesha"};
+        private static final java.util.Map<Integer, Bitmap> PAINT_CACHE =
+                new java.util.HashMap<>();
 
         /** Drawn figure for a cell, or -1 for a text/emoji picture. */
         static int kindFor(String festCode, boolean subamuhurtham) {
@@ -1689,13 +1698,16 @@ public class MainActivity extends Activity {
             switch (festCode) {
                 case "HANUMAN_JAYANTHI": return HANUMAN;
                 case "PRADOSHAM": return NANDI;
-                case "VINAYAGAR_CHATURTHI_FEST": return VINAYAGAR;
                 case "CHATHURTHI":
-                case "SANKATAHARA_CHATURTHI": return MODAKAM;
+                case "SANKATAHARA_CHATURTHI":
+                case "VINAYAGAR_CHATURTHI_FEST": return GANESHA;
+                case "SASHTI":
+                case "KANDA_SASHTI": return MURUGAN;
+                case "EKADASI":
+                case "VAIKUNTA_EKADASI": return VISHNU;
+                case "MAHA_SHIVARATRI": return SHIVA;
                 case "VISAKAM":
                 case "VAIKASI_VISAKAM":
-                case "SASHTI":
-                case "KANDA_SASHTI":
                 case "THAI_POOSAM": return VEL;
                 case "PANGUNI_UTHIRAM": return HINDU_COUPLE;
                 case "MAATTU_PONGAL": return MAATTU_COW;
@@ -1766,6 +1778,7 @@ public class MainActivity extends Activity {
             cy = getHeight() / 2f;
             u = Math.min(getWidth(), getHeight());
             if (u <= 0) return;
+            if (kind >= MURUGAN && kind <= GANESHA) { drawPainting(); return; }
             switch (kind) {
                 case HANUMAN: drawHanuman(); break;
                 case VINAYAGAR: drawVinayagar(); break;
@@ -2147,6 +2160,36 @@ public class MainActivity extends Activity {
             }
             poly(pts, "#FFE27A");
             circle(50, 50, 7, "#FFF6D0");
+        }
+
+        /** Framed public-domain painting, centred and rounded. */
+        private void drawPainting() {
+            Bitmap bmp = PAINT_CACHE.get(kind);
+            if (bmp == null) {
+                android.content.Context ctx = getContext();
+                int id = ctx.getResources().getIdentifier(PAINTINGS[kind - MURUGAN],
+                        "drawable", ctx.getPackageName());
+                if (id != 0) {
+                    bmp = BitmapFactory.decodeResource(ctx.getResources(), id);
+                    if (bmp != null) PAINT_CACHE.put(kind, bmp);
+                }
+            }
+            if (bmp == null) return;
+            float side = u * 0.96f;
+            RectF box = new RectF(cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2);
+            float rad = side * 0.10f;
+            canvas.save();
+            Path clip = new Path();
+            clip.addRoundRect(box, rad, rad, Path.Direction.CW);
+            canvas.clipPath(clip);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setFilterBitmap(true);
+            canvas.drawBitmap(bmp, null, box, paint);
+            canvas.restore();
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(2f, side * 0.03f));
+            paint.setColor(Color.parseColor("#D9A21B"));
+            canvas.drawRoundRect(box, rad, rad, paint);
         }
 
         private void garland(float cxg, float top) {
