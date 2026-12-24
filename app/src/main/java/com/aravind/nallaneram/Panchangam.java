@@ -275,12 +275,19 @@ public final class Panchangam {
         if (tm == 6 && th == 6) out.add("KANDA_SASHTI");
         if (tm == 11 && th == 15) out.add("PANGUNI_UTHIRAM");
         if (tm == 10 && th == 15) out.add("MAASI_MAGAM");
-        if (tm == 10 && th == 29) out.add("MAHA_SHIVARATRI");
-        if (tm == 0 && th == 9) out.add("RAMA_NAVAMI");
+        // Maha Shivaratri: Masi chaturdashi at midnight (nishita), e.g.
+        // 15 Feb 2026, 6 Mar 2027 (sunrise thithi was a day late).
+        if (tm == 10 && thithiObsAt(d, true, 360, 29)) out.add("MAHA_SHIVARATRI");
+        // Rama Navami: shukla navami at midday in Chaitra, the lunar
+        // month that holds Mesha sankranti (26 Mar 2026, 15 Apr 2027,
+        // not the Vaisakha navami a month later).
+        if (thithiObsAt(d, false, 390, 9) && inChaitra(d)) out.add("RAMA_NAVAMI");
         if (tm == 1 && th == 15) out.add("BUDDHA_POURNAMI");
         if (tm == 4 && th == 15) out.add("AVANI_AVITTAM");
-        if (tm == 4 && d.nakshatraIndex == 22) out.add("ONAM");
-        if (tm == 4 && isThithiObservance(d, 4))
+        if (tm == 4 && nakshatraObsSunset(d, 22)) out.add("ONAM");
+        // Vinayagar Chaturthi: chaturthi at midday (madhyahna), 14 Sep
+        // 2026 (sunrise thithi gave 15).
+        if (tm == 4 && thithiObsAt(d, false, 330, 4))
             out.add("VINAYAGAR_CHATURTHI_FEST");
         if (tm == 4 && th == 23) out.add("KRISHNA_JAYANTHI");
         // Navaratri: Prathamai in the Sep-Oct window (2026: 11 Oct);
@@ -376,6 +383,19 @@ public final class Panchangam {
             if (toTarget > 0 && toTarget < step) return true;
         }
         return false;
+    }
+
+    /** True when this date lies in the lunar (amanta) month that holds
+     *  Mesha sankranti, i.e. Chaitra: the Sun is in Meena at the new
+     *  moon before it and in Mesha at the next. */
+    static boolean inChaitra(Day d) {
+        long dayStart = Astro.istMillis(d.year, d.month1, d.dayOfMonth, 0)
+                - 8L * 86400000L;
+        long[] nm = spanNear(SPAN_THITHI, 1, dayStart, dayStart + 86400000L);
+        if (nm == null) return false;
+        double before = Astro.sunSidereal(nm[0]);
+        double after = Astro.sunSidereal(nm[0] + (long) (29.53 * 86400000L));
+        return before >= 330.0 && after < 30.0;
     }
 
     static int nakshatraSunset(int year, int month1, int day) {
