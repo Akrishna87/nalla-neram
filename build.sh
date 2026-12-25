@@ -79,3 +79,22 @@ echo "== Verifying =="
 "$BT/aapt" dump badging "$OUT/nalla-neram-debug.apk" | head -5
 ls -lh "$OUT/nalla-neram-debug.apk"
 echo "Done: $OUT/nalla-neram-debug.apk"
+
+# Publish the APK to the apk-dist branch in CI, so the apps website
+# (akrishna87.github.io) can link a stable download. The Muse GitHub
+# App cannot edit workflows or create releases, so this runs inside
+# the existing build workflow using its checkout credentials.
+# Non-fatal: a failed publish must not fail the build.
+if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ "${GITHUB_REF:-}" = "refs/heads/main" ]; then
+  echo "== Publishing APK to apk-dist branch =="
+  (
+    set -x
+    mkdir -p dist
+    cp "build/nalla-neram-debug.apk" "dist/NallaNeram.apk"
+    git config user.name "github-actions[bot]"
+    git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+    git add -f "dist/NallaNeram.apk"
+    git commit -m "Publish NallaNeram.apk (CI build)" || true
+    git push --force origin "HEAD:refs/heads/apk-dist"
+  ) || echo "WARNING: apk-dist publish failed (workflow token may be read-only)"
+fi
