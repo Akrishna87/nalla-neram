@@ -15,14 +15,14 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 MIN_SDK=26          # Android 8.0 Oreo
 TARGET_SDK=34       # Android 14
-VERSION_CODE=28
-VERSION_NAME="2.5.4"
+VERSION_CODE=29
+VERSION_NAME="2.5.5"
 
 echo "== Signing key (persistent debug key, outside build/) =="
 # Persistent debug keystore lives OUTSIDE build/ so every build - local
 # and CI - has the SAME signature and installs over the previous version.
 # Committed base64-encoded; decode if the binary is absent.
-# This is a DEBUG key, intentionally public; never use it for Play Store.
+# This is a DEBUG key and public: releases move to a private key below.
 KEYSTORE="signing/nalla-neram-debug.keystore"
 mkdir -p signing
 if [ ! -f "$KEYSTORE" ] && [ -f "$KEYSTORE.b64" ]; then
@@ -66,10 +66,29 @@ cp "$OUT/unsigned.apk" "$OUT/nalla-neram-debug.apk"
 "$BT/zipalign" -f 4 "$OUT/nalla-neram-debug.apk" "$OUT/aligned.apk"
 mv "$OUT/aligned.apk" "$OUT/nalla-neram-debug.apk"
 
-echo "== Signing (persistent debug key) =="
-"$BT/apksigner" sign --ks "$KEYSTORE" \
-  --ks-pass pass:android --key-pass pass:android \
-  "$OUT/nalla-neram-debug.apk"
+# Releases (CI on main) are signed with the private key from the GitHub
+# secrets RELEASE_KEYSTORE_B64 and RELEASE_KEYSTORE_PASSWORD. Android 9+
+# accepts it over older installs because signing/lineage.bin proves the
+# old key handed over to it; Android 8 still checks the old key.
+# Without the secrets the APK gets the old public key: for testing only.
+if [ -n "${RELEASE_KEYSTORE_B64:-}" ]; then
+  echo "== Signing (private release key) =="
+  RELEASE_KEYSTORE="$(mktemp)"
+  trap 'rm -f "$RELEASE_KEYSTORE"' EXIT
+  # tr: a secret pasted with a stray line ending still works
+  printf '%s' "$RELEASE_KEYSTORE_B64" | tr -d '\r\n' | base64 -d > "$RELEASE_KEYSTORE"
+  RELEASE_KEYSTORE_PASSWORD="$(printf '%s' "${RELEASE_KEYSTORE_PASSWORD:-}" | tr -d '\r\n')"
+  "$BT/apksigner" sign \
+    --lineage signing/lineage.bin --rotation-min-sdk-version 28 \
+    --ks "$KEYSTORE" --ks-pass pass:android \
+    --next-signer --ks "$RELEASE_KEYSTORE" --ks-pass env:RELEASE_KEYSTORE_PASSWORD \
+    "$OUT/nalla-neram-debug.apk"
+else
+  echo "== Signing (public debug key, for testing only) =="
+  "$BT/apksigner" sign --ks "$KEYSTORE" \
+    --ks-pass pass:android --key-pass pass:android \
+    "$OUT/nalla-neram-debug.apk"
+fi
 
 echo "== Verifying =="
 "$BT/apksigner" verify --verbose --print-certs "$OUT/nalla-neram-debug.apk" | head -8
@@ -83,6 +102,10 @@ echo "Done: $OUT/nalla-neram-debug.apk"
 # the existing build workflow using its checkout credentials.
 # Non-fatal: a failed publish must not fail the build.
 if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ "${GITHUB_REF:-}" = "refs/heads/main" ]; then
+  if [ -z "${RELEASE_KEYSTORE_B64:-}" ]; then
+    echo "::warning::Not published: the RELEASE_KEYSTORE_B64 secret is not set"
+    exit 0
+  fi
   echo "== Publishing APK to apk-dist branch =="
   (
     set -x

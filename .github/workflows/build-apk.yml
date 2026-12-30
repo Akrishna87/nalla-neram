@@ -31,7 +31,10 @@ jobs:
             app/src/test/java/com/aravind/nallaneram/CalendarTest.java
           java -cp /tmp/nn-test com.aravind.nallaneram.CalendarTest
 
-      - name: Build debug APK
+      - name: Build APK
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;android-34" "build-tools;34.0.0" >/dev/null || true

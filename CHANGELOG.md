@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.5 — 2026-12-30
+
+- Releases are signed with a private key, so on Android 9 and later
+  nobody else can make an update for the app once this version is
+  installed. It installs over older versions as usual.
+
 ## 2.5.4 — 2026-12-30
 
 - Festival dates corrected against published dates. Navaratri,

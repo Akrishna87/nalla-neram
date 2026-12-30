@@ -130,9 +130,13 @@ java -cp /tmp/nn-test com.aravind.nallaneram.CalendarTest
 
 ## Signing
 
-Persistent debug key in `signing/` (base64 committed) so local and CI
-builds share one signature and updates install over previous versions.
-This is an intentionally public **debug** key — never use for Play Store.
+CI signs releases with a private key kept in the GitHub secrets
+`RELEASE_KEYSTORE_B64` and `RELEASE_KEYSTORE_PASSWORD`. The older key in
+`signing/` is public; `signing/lineage.bin` proves it handed over to the
+private key, so Android 9+ installs the new APK over older versions.
+Android 8 can't check that and still goes by the old key. Builds without
+the secrets use the old key: for testing only, and they can't be
+installed over a release on Android 9+.
 
 ## Install
 
