@@ -48,13 +48,9 @@ public final class Panchangam {
         {9*60, 10*60+30}, {7*60+30, 9*60}, {6*60, 7*60+30}
     };
 
-    /** Soolam (direction to avoid for travel) and parigaram, by weekday. */
+    /** Soolam (direction to avoid for travel), by weekday. */
     public static final String[] SOOLAM = {
         "West", "East", "North", "North", "South", "West", "East"
-    };
-    public static final String[] PARIGARAM = {
-        "Jaggery (vellam)", "Curd (thayir)", "Milk (paal)", "Milk (paal)",
-        "Sesame oil (thailam)", "Jaggery (vellam)", "Curd (thayir)"
     };
 
     public static String opposite(String dir) {
@@ -101,23 +97,18 @@ public final class Panchangam {
         "Parigham", "Sivam", "Siddham", "Sathyam", "Subham", "Suklam",
         "Brahman", "Indran", "Vaidhriti"
     };
-    static final String[] KARANAM_MOVABLE = {
-        "Bava", "Balava", "Kaulava", "Taitula", "Garaja", "Vanija", "Vishti"
-    };
 
     public static final class Day {
         public int year, month1, dayOfMonth, weekday; // weekday 0=Sun
         public TamilCalendar.TamilDate tamil;
         public int sunriseMin, sunsetMin;
         public int thithiIndex;      // 1..30 (16..30 = Krishna paksha)
-        public String thithiName, paksha;
         public int nakshatraIndex;   // 1..27
         public int thithiNoon, nakshatraNoon; // at local noon (subamuhurtham)
         public int nakshatraPada;    // 1..4
         public int yogamIndex;       // 0..26 into YOGAM
         public int karanamIndex;     // 0..6 movable, 7..10 fixed (Strings.KARANAM)
         public int karanaHalf;       // 0..59, half-thithi index at sunrise
-        public String yogamName, karanamName;
         /** Festival/observance codes (see Strings.FESTIVAL_CODES), not display text. */
         public List<String> festivals = new ArrayList<>();
     }
@@ -153,13 +144,6 @@ public final class Panchangam {
         double diff = Astro.norm360(moon - sun);
 
         d.thithiIndex = (int) (diff / 12.0) + 1;
-        if (d.thithiIndex <= 15) {
-            d.paksha = "Shukla paksham (valarpirai)";
-            d.thithiName = THITHI[d.thithiIndex - 1];
-        } else {
-            d.paksha = "Krishna paksham (theipirai)";
-            d.thithiName = d.thithiIndex == 30 ? "Amavasai" : THITHI[d.thithiIndex - 16];
-        }
         long atNoon = Astro.istMillis(year, month1, dayOfMonth, (d.sunriseMin + d.sunsetMin) / 2);
         double noonDiff = Astro.norm360(Astro.moonSidereal(atNoon) - Astro.sunSidereal(atNoon));
         d.thithiNoon = (int) (noonDiff / 12.0) + 1;
@@ -168,17 +152,11 @@ public final class Panchangam {
         d.nakshatraIndex = (int) (moon / nakSpan) + 1;
         d.nakshatraPada = (int) ((moon % nakSpan) / (nakSpan / 4.0)) + 1;
         d.yogamIndex = (int) (Astro.norm360(sun + moon) / nakSpan) % 27;
-        d.yogamName = YOGAM[d.yogamIndex];
         int karanaHalf = (int) (diff / 6.0); // 0..59
         d.karanaHalf = karanaHalf;
-        if (karanaHalf == 0) { d.karanamIndex = 7; d.karanamName = "Kimstughna"; }
-        else if (karanaHalf >= 57) {
-            d.karanamIndex = 8 + (karanaHalf - 57);
-            d.karanamName = new String[]{"Shakuni", "Chatushpada", "Naga"}[karanaHalf - 57];
-        } else {
-            d.karanamIndex = (karanaHalf - 1) % 7;
-            d.karanamName = KARANAM_MOVABLE[d.karanamIndex];
-        }
+        if (karanaHalf == 0) d.karanamIndex = 7;
+        else if (karanaHalf >= 57) d.karanamIndex = 8 + (karanaHalf - 57);
+        else d.karanamIndex = (karanaHalf - 1) % 7;
 
         d.festivals = festivals(d);
         return d;
@@ -239,95 +217,88 @@ public final class Panchangam {
         gf.add(Calendar.DAY_OF_MONTH, -2);
         if (gm == gf.get(Calendar.MONTH) + 1 && gd == gf.get(Calendar.DAY_OF_MONTH))
             out.add("GOOD_FRIDAY");
-        // Ramzan (Eid al-Fitr), Bakrid (Eid al-Adha), Muharram (Ashura),
-        // Islamic New Year and Milad-un-Nabi by the tabular Islamic
-        // calendar, shifted one day for India (crescent sighting here is
-        // usually a day after the tabular/Gulf date; e.g. 2026 India
-        // holidays: Ramzan 21 Mar, Bakrid 28 May, Muharram 26 Jun).
-        // Moon sighting can still shift these by a day: "(approx)".
-        Calendar prevDay = Calendar.getInstance(Astro.IST);
-        prevDay.set(d.year, gm - 1, gd, 12, 0, 0);
-        prevDay.add(Calendar.DAY_OF_MONTH, -1);
-        int[] hijri = hijriDate(prevDay.get(Calendar.YEAR),
-                prevDay.get(Calendar.MONTH) + 1, prevDay.get(Calendar.DAY_OF_MONTH));
-        if (hijri[1] == 10 && hijri[2] == 1) out.add("RAMZAN");
-        if (hijri[1] == 12 && hijri[2] == 10) out.add("BAKRID");
+        // Islamic days by the tabular calendar, which gives the Tamil
+        // Nadu government holiday dates of 2025 and 2027 as is. Ramzan
+        // 2024 and 2026 and Bakrid 2026 were a day later. Moon
+        // sighting can still shift these by a day: "(approx)".
+        int[] hijri = hijriDate(d.year, gm, gd);
+        int[] y1 = offsetDate(d, -1);
+        int[] hijriEid = d.year == 2026 || (d.year == 2024 && gm == 4)
+                ? hijriDate(y1[0], y1[1], y1[2]) : hijri;
+        if (hijriEid[1] == 10 && hijriEid[2] == 1) out.add("RAMZAN");
+        if (hijriEid[1] == 12 && hijriEid[2] == 10) out.add("BAKRID");
         if (hijri[1] == 3 && hijri[2] == 12) out.add("MILAD_UN_NABI");
-        // Muharram / Islamic New Year tabular dates already match the
-        // India observance in 2026 (17 / 26 Jun), so no shift for these.
-        int[] hijriToday = hijriDate(d.year, gm, gd);
-        if (hijriToday[1] == 1 && hijriToday[2] == 10) out.add("MUHARRAM");
-        if (hijriToday[1] == 1 && hijriToday[2] == 1) out.add("ISLAMIC_NEW_YEAR");
-        // Tamil festivals.
+        if (hijri[1] == 1 && hijri[2] == 10) out.add("MUHARRAM");
+        if (hijri[1] == 1 && hijri[2] == 1) out.add("ISLAMIC_NEW_YEAR");
+        // Tamil festivals. Lunar ones go by the lunar month (inLunarMonth),
+        // nakshatram ones by the Tamil month (nakshatraFestival);
+        // both checked against published dates (docs/DATA_SOURCES.md).
         if (tm == 0 && td == 1) out.add("TAMIL_NEW_YEAR");
         if (isBhogi(d)) out.add("BHOGI");
         if (tm == 9 && td == 1) out.add("PONGAL");
         if (tm == 9 && td == 2) out.add("MAATTU_PONGAL");
         if (tm == 9 && td == 3) out.add("KAANUM_PONGAL");
-        if (tm == 9 && th == 15) out.add("THAI_POOSAM");
+        if (nakshatraFestival(d, 9, 330, 8, true)) out.add("THAI_POOSAM");
         if (tm == 3 && td == 18) out.add("AADI_PERUKKU");
-        if (tm == 3 && th == 15) out.add("GURU_POURNAMI");
+        if (lunarFestival(d, 3, 15)) out.add("GURU_POURNAMI");
         if (tm == 3 && th == 30) out.add("AADI_AMAVASAI");
         if (tm == 8 && th == 11) out.add("VAIKUNTA_EKADASI");
         if (tm == 8 && d.nakshatraIndex == 6) out.add("THIRUVATHIRAI");
-        if (tm == 8 && th == 30) out.add("HANUMAN_JAYANTHI");
-        if (tm == 7 && th == 15) out.add("KARTHIGAI_DEEPAM");
-        if (tm == 6 && th == 6) out.add("KANDA_SASHTI");
-        if (tm == 11 && th == 15) out.add("PANGUNI_UTHIRAM");
-        if (tm == 10 && th == 15) out.add("MAASI_MAGAM");
+        if (tm == 8 && isThithiObservance(d, 30)) out.add("HANUMAN_JAYANTHI");
+        if (nakshatraFestival(d, 7, AT_LAMP_LIGHTING, 3, true)) out.add("KARTHIGAI_DEEPAM");
+        if (lunarFestival(d, 7, 6)) out.add("KANDA_SASHTI");
+        if (nakshatraFestival(d, 11, 60, 12, true)) out.add("PANGUNI_UTHIRAM");
+        if (nakshatraFestival(d, 10, 60, 10, true)) out.add("MAASI_MAGAM");
         // Maha Shivaratri: Masi chaturdashi at midnight (nishita), e.g.
         // 15 Feb 2026, 6 Mar 2027 (sunrise thithi was a day late).
         if (tm == 10 && thithiObsAt(d, true, 360, 29)) out.add("MAHA_SHIVARATRI");
         // Rama Navami: shukla navami at midday in Chaitra, the lunar
         // month that holds Mesha sankranti (26 Mar 2026, 15 Apr 2027,
         // not the Vaisakha navami a month later).
-        if (thithiObsAt(d, false, 390, 9) && inChaitra(d)) out.add("RAMA_NAVAMI");
-        if (tm == 1 && th == 15) out.add("BUDDHA_POURNAMI");
-        if (tm == 4 && th == 15) out.add("AVANI_AVITTAM");
-        if (tm == 4 && nakshatraObsSunset(d, 22)) out.add("ONAM");
+        if (thithiObsAt(d, false, 390, 9) && inLunarMonth(d, 0, 9)) out.add("RAMA_NAVAMI");
+        if (lunarFestival(d, 1, 15)) out.add("BUDDHA_POURNAMI");
+        if (lunarFestival(d, 4, 15)) out.add("AVANI_AVITTAM");
+        if (nakshatraFestival(d, 4, AT_SUNSET, 22, false)) out.add("ONAM");
         // Vinayagar Chaturthi: chaturthi at midday (madhyahna), 14 Sep
         // 2026 (sunrise thithi gave 15).
         if (tm == 4 && thithiObsAt(d, false, 330, 4))
             out.add("VINAYAGAR_CHATURTHI_FEST");
-        if (tm == 4 && th == 23) out.add("KRISHNA_JAYANTHI");
-        // Navaratri: Prathamai in the Sep-Oct window (2026: 11 Oct);
-        // Saraswati/Ayudha Pooja 8 days later, Vijayadasami 9 days
-        // later (printed 19/20 Oct 2026), whatever thithi sunrise gives.
-        if (th == 1 && inWindow(gm, gd, 9, 20, 10, 20)) out.add("NAVARATRI");
-        int[] m8 = offsetDate(d, -8), m9 = offsetDate(d, -9);
-        if (thithiAt(m8[0], m8[1], m8[2]) == 1
-                && inWindow(m8[1], m8[2], 9, 20, 10, 20)) {
+        if (lunarFestival(d, 4, 23)) out.add("KRISHNA_JAYANTHI");
+        // Navaratri: first day of lunar Ashvina, the day before when
+        // Prathamai falls between two sunrises (30 Sep 2027).
+        // Vijayadasami: Dasami in the afternoon, 8 h after sunrise;
+        // Saraswati/Ayudha Pooja the day before it.
+        if (isNavaratriStart(d)) out.add("NAVARATRI");
+        if (isVijayadasami(dayAfter(d))) {
             out.add("SARASWATI_POOJA");
             out.add("AYUDHA_POOJA");
         }
-        if (tm == 6 && th == 29) out.add("DEEPAVALI");
+        if (lunarFestival(d, 6, 29)) {
+            out.add("DEEPAVALI");
+            out.add("JAIN_DIWALI");
+        }
         // Printed-sheet observances (v2.2.0), computable rules, approx.
-        if (th == 1) out.add("CHANDRA_DARISANAM"); // day after Amavasai
+        if (isThithiObservance(d, 1)) out.add("CHANDRA_DARISANAM"); // day after Amavasai
         int[] vasthuDay = {10, 21, 0, 11, 6, 0, 11, 8, 0, 12, 22, 0};
         if (vasthuDay[tm] == td) out.add("VASTHU_NAAL");
         if (gm == 5 && gd == 4) out.add("AGNI_START");
         if (gm == 5 && gd == 28) out.add("AGNI_END");
-        if (tm == 3 && d.nakshatraIndex == 11) out.add("AADI_POORAM");
-        int[] p7 = offsetDate(d, 7);
-        if (d.weekday == 5 && (tm == 3 || tm == 4)
-                && thithiAt(p7[0], p7[1], p7[2]) == 15) out.add("VARALAKSHMI");
+        if (nakshatraFestival(d, 3, 0, 11, false)) out.add("AADI_POORAM");
+        if (isVaralakshmi(d)) out.add("VARALAKSHMI");
         if (tm == 0 && th == 15) out.add("CHITHRA_POURNAMI");
         if (tm == 1 && d.nakshatraIndex == 16) out.add("VAIKASI_VISAKAM");
-        if (tm == 2 && d.nakshatraIndex == 12) out.add("AANI_THIRUMANJANAM");
-        if (thithiAt(m9[0], m9[1], m9[2]) == 1
-                && inWindow(m9[1], m9[2], 9, 20, 10, 20)) out.add("VIJAYADASAMI");
+        if (nakshatraFestival(d, 2, 0, 12, false)) out.add("AANI_THIRUMANJANAM");
+        if (isVijayadasami(d)) out.add("VIJAYADASAMI");
         // Jain festivals (lunar; sangh calendars can differ by a day,
         // hence "(approx)"). Mahavir Jayanti = Chaitra Shukla Trayodashi
-        // (31 Mar 2026, 19 Apr 2027): Trayodashi in the late-Mar to
-        // late-Apr window. Paryushana (Shvetambara) runs 8 days ending
+        // (31 Mar 2026, 19 Apr 2027). Paryushana (Shvetambara) runs 8 days ending
         // Samvatsari = Bhadrapada Shukla Chaturthi (8-15 Sep 2026,
         // 28 Aug-4 Sep 2027). Jain Diwali (Mahavir Nirvana) falls on
         // Deepavali itself.
-        if (th == 13 && inWindow(gm, gd, 3, 28, 4, 22)) out.add("MAHAVIR_JAYANTI");
+        if (lunarFestival(d, 0, 13)) out.add("MAHAVIR_JAYANTI");
         if (th == 27 && inWindow(gm, gd, 8, 15, 9, 14)) out.add("PARYUSHANA");
-        if (th == 4 && inWindow(gm, gd, 8, 25, 9, 18)) out.add("SAMVATSARI");
-        if (tm == 6 && th == 29) out.add("JAIN_DIWALI");
-        if (th == 3 && inWindow(gm, gd, 4, 15, 5, 10)) out.add("AKSHAYA_TRITIYA");
+        if (lunarFestival(d, 5, 4)) out.add("SAMVATSARI");
+        if (lunarFestival(d, 1, 3)) out.add("AKSHAYA_TRITIYA");
         // Observance days follow the printed Tamil wall calendar
         // (checked against the Oct-Dec 2026 sheets), which assign each
         // observance by the thithi at a time of day, not at sunrise:
@@ -350,10 +321,10 @@ public final class Panchangam {
         if (thithiObsAt(d, true, 0, 19)) out.add("SANKATAHARA_CHATURTHI");
         if (thithiObsAt(d, false, 330, 8, 23)) out.add("ASHTAMI");
         if (thithiObsAt(d, false, 330, 9, 24)) out.add("NAVAMI");
-        if (nakshatraObsSunset(d, 3)) out.add("KIRUTHIGAI");
+        if (nakshatraObsAt(d, 0, AT_SUNSET, 3)) out.add("KIRUTHIGAI");
         if (nakshatraObs(d, 16)) out.add("VISAKAM");
         if (nakshatraObs(d, 8)) out.add("POOSAM");
-        if (nakshatraObsSunset(d, 22)) out.add("THIRUVONAM");
+        if (nakshatraObsAt(d, 0, AT_SUNSET, 22)) out.add("THIRUVONAM");
         return out;
     }
 
@@ -385,45 +356,106 @@ public final class Panchangam {
         return false;
     }
 
-    /** True when this date lies in the lunar (amanta) month that holds
-     *  Mesha sankranti, i.e. Chaitra: the Sun is in Meena at the new
-     *  moon before it and in Mesha at the next. */
-    static boolean inChaitra(Day d) {
-        long dayStart = Astro.istMillis(d.year, d.month1, d.dayOfMonth, 0)
-                - 8L * 86400000L;
-        long[] nm = spanNear(SPAN_THITHI, 1, dayStart, dayStart + 86400000L);
-        if (nm == null) return false;
-        double before = Astro.sunSidereal(nm[0]);
-        double after = Astro.sunSidereal(nm[0] + (long) (29.53 * 86400000L));
-        return before >= 330.0 && after < 30.0;
+    /** True when this date, holding the given thithi (1..30), lies in
+     *  the lunar (amanta) month n, 0 = Chaitra .. 11 = Phalguna: the
+     *  month in which the Sun enters sidereal sign n. A leap (adhika)
+     *  month has no such entry, so festivals skip it. */
+    static boolean inLunarMonth(Day d, int n, int thithi) {
+        long[] first = prathamaiNear(Astro.istMillis(d.year, d.month1, d.dayOfMonth, 0)
+                - (thithi - 1) * 86400000L);
+        if (first == null) return false;
+        long[] next = prathamaiNear(first[0] + (long) (29.53 * 86400000L));
+        return next != null
+                && (int) (Astro.sunSidereal(first[0]) / 30.0) == (n + 11) % 12
+                && (int) (Astro.sunSidereal(next[0]) / 30.0) == n;
     }
 
-    static int nakshatraSunset(int year, int month1, int day) {
-        int[] ss = Astro.sunriseSunset(year, month1, day);
-        long at = Astro.istMillis(year, month1, day, ss[1]);
+    private static long[] prathamaiNear(long dayStart) {
+        return spanNear(SPAN_THITHI, 1, dayStart, dayStart + 86400000L);
+    }
+
+    /** Festival on a thithi of a lunar month, once a year. */
+    static boolean lunarFestival(Day d, int lunarMonth, int thithi) {
+        return isThithiObservance(d, thithi) && inLunarMonth(d, lunarMonth, thithi);
+    }
+
+    static boolean isNavaratriStart(Day d) {
+        if (d.thithiIndex != 1 && d.thithiIndex != 30) return false;
+        Day next = dayAfter(d);
+        boolean first = d.thithiIndex == 1
+                ? isThithiObservance(d, 1)
+                : thithiAt(next.year, next.month1, next.dayOfMonth) == 2;
+        return first && inLunarMonth(d, 6, 1);
+    }
+
+    static boolean isVijayadasami(Day d) {
+        return thithiObsAt(d, false, 480, 10) && inLunarMonth(d, 6, 10);
+    }
+
+    /** Varalakshmi Vratham: the last Friday before Avani Avittam. */
+    static boolean isVaralakshmi(Day d) {
+        if (d.weekday != 5) return false;
+        for (int i = 1; i <= 7; i++) {
+            if (lunarFestival(dayAt(d, i), 4, 15)) return true;
+        }
+        return false;
+    }
+
+    private static Day dayAfter(Day d) { return dayAt(d, 1); }
+
+    /** Date and sunrise thithi only, for rules that look ahead. */
+    private static Day dayAt(Day d, int deltaDays) {
+        int[] o = offsetDate(d, deltaDays);
+        Day r = new Day();
+        r.year = o[0]; r.month1 = o[1]; r.dayOfMonth = o[2];
+        r.thithiIndex = thithiAt(o[0], o[1], o[2]);
+        return r;
+    }
+
+    // Reference moments for nakshatraRef, besides minutes after sunrise.
+    static final int AT_SUNSET = -1, AT_LAMP_LIGHTING = -2;
+
+    static int nakshatraRef(int[] date, int moment) {
+        int[] ss = Astro.sunriseSunset(date[0], date[1], date[2]);
+        int minutes = moment == AT_SUNSET ? ss[1]
+                : moment == AT_LAMP_LIGHTING ? ss[1] + 30 : ss[0] + moment;
+        long at = Astro.istMillis(date[0], date[1], date[2], minutes);
         return (int) (Astro.moonSidereal(at) / (360.0 / 27.0)) + 1;
     }
 
-    /** Nakshatra observance judged at sunset (Kiruthigai, Thiruvonam
-     *  vratham): the first day it holds at sunset, or the day it is
-     *  skipped over. */
-    static boolean nakshatraObsSunset(Day d, int target) {
-        int cur = nakshatraSunset(d.year, d.month1, d.dayOfMonth);
-        int[] p = offsetDate(d, -1);
-        int prev = nakshatraSunset(p[0], p[1], p[2]);
+    /** Nakshatra observance judged at a moment of the day: the first
+     *  day it holds then, or the day it is skipped over. */
+    static boolean nakshatraObsAt(Day d, int deltaDays, int moment, int target) {
+        int cur = nakshatraRef(offsetDate(d, deltaDays), moment);
+        int prev = nakshatraRef(offsetDate(d, deltaDays - 1), moment);
         if (cur == target) return prev != target;
         int step = (cur - prev + 27) % 27;
         int toTarget = (target - prev + 27) % 27;
         return toTarget > 0 && toTarget < step;
     }
 
-    /** Thithi observance on this date: thithi at sunrise (both days
-     *  when it spans two sunrises) or kshaya day it passes. */
-    static boolean thithiObs(Day d, int... targets) {
-        for (int t : targets) {
-            if (d.thithiIndex == t || isThithiObservance(d, t)) return true;
+    /** Festival on a nakshatram of a Tamil month. When the month holds
+     *  it twice, the later one is the festival (Onam 15 Sep 2024), but
+     *  a full-moon festival keeps the earlier one if the moon is not
+     *  yet waning then (Karthigai Deepam 17 Nov 2032, but Thai Poosam
+     *  11 Feb 2025, not 14 Jan). */
+    static boolean nakshatraFestival(Day d, int tamilMonth, int moment,
+                                     int target, boolean fullMoon) {
+        if (d.tamil.monthIndex != tamilMonth
+                || !nakshatraObsAt(d, 0, moment, target)) return false;
+        for (int i = 26; i <= 29; i++) {
+            if (inTamilMonth(d, i, tamilMonth) && nakshatraObsAt(d, i, moment, target))
+                return fullMoon && d.thithiIndex <= 15;
+            if (fullMoon && inTamilMonth(d, -i, tamilMonth)
+                    && nakshatraObsAt(d, -i, moment, target)
+                    && dayAt(d, -i).thithiIndex <= 15) return false;
         }
-        return false;
+        return true;
+    }
+
+    private static boolean inTamilMonth(Day d, int deltaDays, int tamilMonth) {
+        int[] o = offsetDate(d, deltaDays);
+        return TamilCalendar.convert(o[0], o[1], o[2]).monthIndex == tamilMonth;
     }
 
     static int nakshatraAt(int year, int month1, int dayOfMonth) {
@@ -492,9 +524,7 @@ public final class Panchangam {
         switch (code) {
             case "AMAVASAI": case "AADI_AMAVASAI": thithis = new int[]{30}; break;
             case "POURNAMI": case "GURU_POURNAMI": case "BUDDHA_POURNAMI":
-            case "CHITHRA_POURNAMI": case "KARTHIGAI_DEEPAM":
-            case "PANGUNI_UTHIRAM": case "MAASI_MAGAM":
-            case "THAI_POOSAM": case "AVANI_AVITTAM":
+            case "CHITHRA_POURNAMI": case "AVANI_AVITTAM":
                 thithis = new int[]{15}; break;
             case "EKADASI": case "VAIKUNTA_EKADASI":
                 thithis = new int[]{11, 26}; break;
@@ -509,12 +539,14 @@ public final class Panchangam {
             case "NAVAMI": case "RAMA_NAVAMI":
                 thithis = new int[]{9, 24}; break;
             case "CHANDRA_DARISANAM": thithis = new int[]{1}; break;
-            case "KIRUTHIGAI": nakshatra = 3; break;
+            case "KIRUTHIGAI": case "KARTHIGAI_DEEPAM": nakshatra = 3; break;
             case "VISAKAM": case "VAIKASI_VISAKAM": nakshatra = 16; break;
-            case "POOSAM": nakshatra = 8; break;
+            case "POOSAM": case "THAI_POOSAM": nakshatra = 8; break;
+            case "MAASI_MAGAM": nakshatra = 10; break;
+            case "PANGUNI_UTHIRAM": case "AANI_THIRUMANJANAM":
+                nakshatra = 12; break;
             case "THIRUVONAM": case "ONAM": nakshatra = 22; break;
-            case "THIRUVATHIRAI": case "AANI_THIRUMANJANAM":
-                nakshatra = d.nakshatraIndex; break;
+            case "THIRUVATHIRAI": nakshatra = 6; break;
             default: return null;
         }
         long dayStart = Astro.istMillis(d.year, d.month1, d.dayOfMonth, 0);
@@ -585,21 +617,23 @@ public final class Panchangam {
         long from = dayStart - 3L * 86400000L;
         long to = dayEnd + 3L * 86400000L;
         long[] best = null;
-        long activeStart = -1;
+        boolean started = false; // a sentinel fails: millis are negative before 1970
+        long activeStart = 0;
         boolean prevActive = spanActive(kind, startBoundary, width, from);
-        if (prevActive) activeStart = from;
+        if (prevActive) { activeStart = from; started = true; }
         for (long t = from + step; t <= to; t += step) {
             boolean active = spanActive(kind, startBoundary, width, t);
             if (active && !prevActive) {
                 activeStart = refineBoundary(kind, startBoundary, width,
                         t - step, t, true);
-            } else if (!active && prevActive && activeStart >= 0) {
+                started = true;
+            } else if (!active && started) {
                 long end = refineBoundary(kind, startBoundary, width,
                         t - step, t, false);
                 long[] span = {activeStart, end};
                 if (best == null || spanDistance(span, dayStart, dayEnd)
                         < spanDistance(best, dayStart, dayEnd)) best = span;
-                activeStart = -1;
+                started = false;
             }
             prevActive = active;
         }
@@ -745,7 +779,7 @@ public final class Panchangam {
         String ap = Strings.AM_PM[lang][h >= 12 ? 1 : 0];
         int h12 = h % 12;
         if (h12 == 0) h12 = 12;
-        return String.format("%d:%02d %s", h12, m, ap);
+        return String.format(java.util.Locale.ENGLISH, "%d:%02d %s", h12, m, ap);
     }
 
     public static String fmtRange(int lang, int[] r) {
@@ -1102,10 +1136,6 @@ final class Strings {
     // ---- UI labels, indexed [language] ----
     static final String[] TITLE = {
         "Nalla Neram", "நல்ல நேரம்", "Nalla Neram"};
-    static final String[] SUBTITLE = {
-        "English calendar • Tamil dates • daily almanac • vasthu direction",
-        "ஆங்கில நாட்காட்டி • தமிழ் தேதி • பஞ்சாங்கம் • வாஸ்து திசை",
-        "Aangila naatkaatti • Tamil thedhi • panchangam • vasthu thisai"};
     /** Morning / afternoon markers for clock times, by language. */
     static final String[][] AM_PM = {
         {"AM", "PM"}, {"மு.ப.", "பி.ப."}, {"Kaalai", "Maalai"}};

@@ -13,6 +13,21 @@ public class CalendarTest {
     }
 
 
+    static void checkPublished(String code, String dates) {
+        String wrong = "";
+        for (String date : dates.split(" ")) {
+            java.time.LocalDate day = java.time.LocalDate.parse(date);
+            String got = "";
+            for (java.time.LocalDate d = day.withDayOfYear(1);
+                    d.getYear() == day.getYear(); d = d.plusDays(1)) {
+                if (Panchangam.compute(d.getYear(), d.getMonthValue(), d.getDayOfMonth())
+                        .festivals.contains(code)) got += d;
+            }
+            if (!got.equals(date)) wrong += " want " + date + " got [" + got + "]";
+        }
+        check(code + " matches published dates" + wrong, wrong.isEmpty());
+    }
+
     static boolean hasTamil(String v) {
         for (char c : v.toCharArray()) if (c >= '\u0B80' && c <= '\u0BFF') return true;
         return false;
@@ -141,7 +156,7 @@ public class CalendarTest {
             Strings.THITHI, Strings.NAKSHATRA, Strings.YOGAM, Strings.KARANAM,
             Strings.GOWRI, Strings.DIRECTIONS, Strings.DIRECTIONS_SHORT,
             Strings.PARIGARAM, Strings.PAKSHA, Strings.AM_PM};
-        String[][] labels = {Strings.TITLE, Strings.SUBTITLE, Strings.LANGUAGE,
+        String[][] labels = {Strings.TITLE, Strings.LANGUAGE,
             Strings.TODAY, Strings.IMPORTANT_DAYS, Strings.PANCHANGAM, Strings.THITHI_L,
             Strings.NAKSHATRA_L, Strings.YOGAM_L, Strings.KARANAM_L, Strings.PADAM,
             Strings.SUNRISE_SUNSET, Strings.NALLA_NERAM_L, Strings.MORNING,
@@ -699,6 +714,37 @@ public class CalendarTest {
                 Strings.DAY_DETAILS.length == 3
                 && !hasLatin(Strings.DAY_DETAILS[Strings.TA])
                 && !hasTamil(Strings.DAY_DETAILS[Strings.TANGLISH]));
+
+        // Published dates (v2.5.4, sources in docs/DATA_SOURCES.md): each
+        // festival falls on that day and on no other day of the year.
+        checkPublished("DEEPAVALI", "2025-10-20 2026-11-08 2027-10-28 2028-10-17 2029-11-05 2030-10-26");
+        checkPublished("NAVARATRI", "2025-09-22 2026-10-11 2027-09-30 2028-09-19 2029-10-08");
+        checkPublished("AYUDHA_POOJA", "2025-10-01 2026-10-19 2027-10-08");
+        checkPublished("VIJAYADASAMI", "2025-10-02 2026-10-20 2027-10-09 2028-09-27 2029-10-16");
+        checkPublished("KARTHIGAI_DEEPAM", "2024-12-13 2026-11-24 2027-12-11 2028-12-01 2029-11-20 2030-12-08 2032-11-17");
+        checkPublished("THAI_POOSAM", "2025-02-11 2026-02-01 2027-01-22 2028-02-09 2029-01-30 2030-01-20");
+        checkPublished("PANGUNI_UTHIRAM", "2025-04-11 2026-04-01 2027-03-22 2028-04-08 2029-03-29 2030-03-20");
+        checkPublished("MAASI_MAGAM", "2025-03-12 2026-03-03 2027-02-21 2028-03-10 2029-02-28 2030-02-18");
+        checkPublished("KRISHNA_JAYANTHI", "2025-08-16 2026-09-04 2027-08-25 2028-08-13 2029-09-01 2030-08-21");
+        checkPublished("BUDDHA_POURNAMI", "2025-05-12 2026-05-01 2027-05-20 2028-05-08 2029-05-27");
+        checkPublished("GURU_POURNAMI", "2023-07-03 2024-07-21 2025-07-10");
+        checkPublished("AVANI_AVITTAM", "2025-08-09 2026-08-28 2027-08-17 2028-08-05 2029-08-24");
+        checkPublished("VARALAKSHMI", "2024-08-16 2025-08-08 2026-08-21 2027-08-13 2028-08-04");
+        checkPublished("AKSHAYA_TRITIYA", "2025-04-30 2027-05-09 2028-04-27 2029-05-16 2030-05-05");
+        checkPublished("RAMZAN", "2025-03-31 2026-03-21 2027-03-10");
+        checkPublished("BAKRID", "2025-06-07 2026-05-28 2027-05-17");
+        checkPublished("MILAD_UN_NABI", "2025-09-05 2026-08-26 2027-08-15");
+
+        // Dates before 1970 have negative millis; these used to crash.
+        Panchangam.Day old = Panchangam.compute(1955, 6, 15);
+        check("Dates before 1970 work", old.tamil.monthIndex == 2
+                && Panchangam.thithiSpan(old) != null
+                && Panchangam.karanamSpan(old) != null);
+        java.util.Locale was = java.util.Locale.getDefault();
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ar-EG"));
+        check("Clock digits do not follow the phone language",
+                Panchangam.fmtTime(Strings.EN, 465).equals("7:45 AM"));
+        java.util.Locale.setDefault(was);
 
         System.out.println(failures == 0 ? "ALL TESTS PASSED" : failures + " FAILURES");
         if (failures > 0) System.exit(1);

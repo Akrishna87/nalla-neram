@@ -97,8 +97,8 @@ Android, fully offline.
   slightly). Gowri periods are eighths of the Chennai day.
 - Festival dates marked "(approx)" are derived from thithi/Tamil
   month rules; confirm with a printed calendar for exact observance.
-  Islamic dates use the tabular Islamic calendar adjusted for India
-  observance (moon sighting can shift them by a day); Jain dates are
+  Islamic dates use the tabular Islamic calendar (moon sighting can
+  shift them by a day); Jain dates are
   lunar approximations (sangh calendars can differ by a day). Easter /
   Good Friday use the exact Gregorian computus.
 - Karinaal uses the commonly printed 35-day Tamil-month list (some

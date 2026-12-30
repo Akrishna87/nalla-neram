@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.5.4 — 2026-12-30
+
+- Festival dates corrected against published dates. Navaratri,
+  Saraswati/Ayudha Pooja and Vijayadasami were missing in 2027 and 2028,
+  Deepavali was missing in 2030 and shown twice in 2028, and Varalakshmi
+  Vratham was missing in most years. Karthigai Deepam, Thai Poosam,
+  Panguni Uthiram, Maasi Magam, Krishna Jayanthi, Guru and Buddha
+  Pournami, Avani Avittam, Akshaya Tritiya, Ramzan, Bakrid and
+  Milad-un-Nabi were on the wrong day in some years.
+- Chandra Darisanam no longer skips or repeats a month.
+- Going back before 1970 no longer crashes the app.
+- Rotating the phone keeps the month, date and page you were on.
+- Left open overnight, the calendar moves "today" to the new date.
+- Clock times use the same digits whatever the phone's language is.
+- Build: CI can now publish the website APK (its token was read-only),
+  and the build stops if the signing key is missing instead of making a
+  new one that could not update installed apps.
+- Removed drawings and fields that nothing used.
+
 ## 2.5.3 — 2026-12-24
 
 - Date cells are taller (96dp to 106dp) so pictures stay bigger in busy

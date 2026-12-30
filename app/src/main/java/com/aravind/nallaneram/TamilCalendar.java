@@ -54,14 +54,9 @@ public final class TamilCalendar {
             this.tamilYearStartGregorian = startYear;
         }
 
-        public String monthName() { return MONTHS[monthIndex]; }
-        public String monthTamil() { return MONTHS_TAMIL[monthIndex]; }
         public String yearName() {
             int idx = ((tamilYearStartGregorian - 1987) % 60 + 60) % 60;
             return YEAR_NAMES[idx];
-        }
-        public String full() {
-            return monthName() + " " + day + ", " + yearName();
         }
     }
 
@@ -87,7 +82,7 @@ public final class TamilCalendar {
             double target = i * 30.0;
             long t = scanStart;
             double prev = Astro.norm360(Astro.sunSidereal(t) - target);
-            long crossing = -1;
+            long crossing = Long.MIN_VALUE; // millis are negative before 1970
             for (int h = 0; h < 24 * 400; h++) {
                 long t2 = t + 3600000L;
                 double cur = Astro.norm360(Astro.sunSidereal(t2) - target);
@@ -95,7 +90,7 @@ public final class TamilCalendar {
                 prev = cur;
                 t = t2;
             }
-            if (crossing < 0) throw new IllegalStateException("sankranti not found");
+            if (crossing == Long.MIN_VALUE) throw new IllegalStateException("sankranti not found");
             Calendar c = Calendar.getInstance(Astro.IST);
             c.setTimeInMillis(crossing);
             int y = c.get(Calendar.YEAR), m = c.get(Calendar.MONTH) + 1, d = c.get(Calendar.DAY_OF_MONTH);
