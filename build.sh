@@ -15,8 +15,8 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 MIN_SDK=26          # Android 8.0 Oreo
 TARGET_SDK=34       # Android 14
-VERSION_CODE=27
-VERSION_NAME="2.5.3"
+VERSION_CODE=28
+VERSION_NAME="2.5.4"
 
 echo "== Signing key (persistent debug key, outside build/) =="
 # Persistent debug keystore lives OUTSIDE build/ so every build - local
@@ -29,11 +29,8 @@ if [ ! -f "$KEYSTORE" ] && [ -f "$KEYSTORE.b64" ]; then
   base64 -d "$KEYSTORE.b64" > "$KEYSTORE"
 fi
 if [ ! -f "$KEYSTORE" ]; then
-  keytool -genkeypair -keystore "$KEYSTORE" \
-    -storepass android -keypass android -alias androiddebugkey \
-    -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
-  base64 -w 76 "$KEYSTORE" > "$KEYSTORE.b64" 2>/dev/null || base64 "$KEYSTORE" > "$KEYSTORE.b64"
+  echo "ERROR: $KEYSTORE.b64 is missing. A new key could not update installed apps." >&2
+  exit 1
 fi
 
 OUT=build
@@ -96,5 +93,5 @@ if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ "${GITHUB_REF:-}" = "refs/heads/main"
     git add -f "dist/NallaNeram.apk"
     git commit -m "Publish NallaNeram.apk (CI build)" || true
     git push --force origin "HEAD:refs/heads/apk-dist"
-  ) || echo "WARNING: apk-dist publish failed (workflow token may be read-only)"
+  ) || echo "::warning::apk-dist publish failed; the website download was not updated"
 fi
