@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
     private boolean showSettings;
     private boolean showDayPage;
     private int calendarScrollY;
+    private int shownToday; // day of year highlighted in the grid, 0 = none yet
     private int themeMode;   // 0 = follow system, 1 = light, 2 = dark
     private int accentIdx;
     private int sizeIdx = 1;
@@ -127,6 +128,16 @@ public class MainActivity extends Activity {
         viewYear = selYear = now.get(Calendar.YEAR);
         viewMonth1 = selMonth1 = now.get(Calendar.MONTH) + 1;
         selDay = now.get(Calendar.DAY_OF_MONTH);
+        if (savedInstanceState != null) {
+            // Rotation or a system theme change: stay on the same page.
+            viewYear = savedInstanceState.getInt("viewYear", viewYear);
+            viewMonth1 = savedInstanceState.getInt("viewMonth1", viewMonth1);
+            selYear = savedInstanceState.getInt("selYear", selYear);
+            selMonth1 = savedInstanceState.getInt("selMonth1", selMonth1);
+            selDay = savedInstanceState.getInt("selDay", selDay);
+            showSettings = savedInstanceState.getBoolean("showSettings");
+            showDayPage = savedInstanceState.getBoolean("showDayPage");
+        }
         lang = Strings.fromCode(getSharedPreferences("nalla_neram", MODE_PRIVATE)
                 .getString("lang", "en"));
 
@@ -138,6 +149,28 @@ public class MainActivity extends Activity {
         scroll.addView(root);
         setContentView(scroll);
         buildUi();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("viewYear", viewYear);
+        out.putInt("viewMonth1", viewMonth1);
+        out.putInt("selYear", selYear);
+        out.putInt("selMonth1", selMonth1);
+        out.putInt("selDay", selDay);
+        out.putBoolean("showSettings", showSettings);
+        out.putBoolean("showDayPage", showDayPage);
+    }
+
+    /** Left open overnight: move the "today" highlight to the new date. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        int today = Calendar.getInstance(Astro.IST).get(Calendar.DAY_OF_YEAR);
+        if (shownToday != 0 && shownToday != today && !showSettings && !showDayPage) {
+            renderMonth();
+        }
     }
 
     /** Reads saved settings; sets detail-panel colours and text scale.
@@ -580,6 +613,7 @@ public class MainActivity extends Activity {
         Calendar now = Calendar.getInstance(Astro.IST);
         int todayY = now.get(Calendar.YEAR), todayM = now.get(Calendar.MONTH) + 1,
                 todayD = now.get(Calendar.DAY_OF_MONTH);
+        shownToday = now.get(Calendar.DAY_OF_YEAR);
 
         Panchangam.Day[] monthDays = new Panchangam.Day[daysInMonth + 1];
         for (int d = 1; d <= daysInMonth; d++) {
@@ -1683,9 +1717,8 @@ public class MainActivity extends Activity {
      * Drawn in a 0..100 unit box, centred in whatever cell size given.
      */
     static final class DeityIconView extends View {
-        static final int HANUMAN = 0, NANDI = 1, VINAYAGAR = 2,
-                MODAKAM = 3, VEL = 4, HINDU_COUPLE = 5, MAATTU_COW = 6,
-                FULL_MOON = 7, NATARAJA = 8, STAR = 9,
+        static final int HANUMAN = 0, NANDI = 1, VEL = 4, HINDU_COUPLE = 5, MAATTU_COW = 6,
+                NATARAJA = 8, STAR = 9,
                 // Public-domain Raja Ravi Varma paintings (res/drawable-nodpi,
                 // see CREDITS.md), shown framed instead of drawn figures.
                 MURUGAN = 10, VISHNU = 11, SHIVA = 12, GANESHA = 13,
@@ -1793,12 +1826,9 @@ public class MainActivity extends Activity {
             if (kind >= MURUGAN && kind <= PLEIADES) { drawPainting(); return; }
             switch (kind) {
                 case HANUMAN: drawHanuman(); break;
-                case VINAYAGAR: drawVinayagar(); break;
-                case MODAKAM: drawModakam(); break;
                 case VEL: drawVel(); break;
                 case HINDU_COUPLE: drawHinduCouple(); break;
                 case MAATTU_COW: drawMaattuCow(); break;
-                case FULL_MOON: drawFullMoon(); break;
                 case NATARAJA: drawNataraja(); break;
                 case STAR: drawStar(); break;
                 default: drawNandi(); break;
@@ -1915,86 +1945,6 @@ public class MainActivity extends Activity {
                     15, 130, false, paint);
             circle(68, 76, 4.5f, gold);
         }
-        private void drawVinayagar() {
-            String skin = "#B8B2C8", shade = "#8E87A8", pink = "#E8B7C8",
-                    gold = "#F2B01E", deep = "#C75B12", red = "#C21807",
-                    cream = "#FFF3D6";
-            // Seated base / pedestal and crossed legs in red dhoti
-            roundRect(14, 88, 86, 96, 4, "#8A5A00");
-            oval(16, 72, 84, 92, red);
-            line(20, 84, 80, 84, gold, 3);
-            circle(28, 84, 5, skin);
-            circle(72, 84, 5, skin);
-            // Human torso with round belly, sacred thread, necklace
-            oval(32, 50, 68, 82, skin);
-            oval(40, 58, 60, 78, cream);
-            line(38, 54, 62, 76, "#FFFFFF", 3);
-            stroke(gold, 3);
-            canvas.drawArc(new RectF(x(40), y(48), x(60), y(66)),
-                    20, 140, false, paint);
-            circle(50, 65, 3.5f, red);
-            // Arms: one raised in blessing, one holding modakam bowl
-            line(36, 56, 22, 44, skin, 9);
-            circle(21, 42, 6, pink);
-            line(64, 56, 78, 66, skin, 9);
-            circle(79, 67, 5.5f, skin);
-            oval(68, 68, 90, 78, gold);
-            poly(new float[]{74, 70, 79, 60, 84, 70}, cream);
-            circle(79, 59, 2.5f, deep);
-            // Big deity ears with pink inner ear
-            oval(14, 24, 36, 54, skin);
-            oval(64, 24, 86, 54, skin);
-            oval(20, 30, 32, 48, pink);
-            oval(68, 30, 80, 48, pink);
-            // Elephant head of the deity, forehead tilak
-            oval(32, 18, 68, 54, skin);
-            line(50, 24, 50, 32, "#FFFFFF", 4);
-            line(50, 25, 50, 31, red, 2);
-            circle(42, 36, 2.4f, "#262626");
-            circle(58, 36, 2.4f, "#262626");
-            // Small white tusks either side of the trunk
-            poly(new float[]{38, 48, 42, 48, 39, 58}, "#FFFFFF");
-            poly(new float[]{58, 48, 62, 48, 61, 58}, "#FFFFFF");
-            // Trunk curving down and toward the modakam bowl
-            stroke(skin, 11);
-            Path trunk = new Path();
-            trunk.moveTo(x(50), y(42));
-            trunk.cubicTo(x(50), y(58), x(58), y(66), x(70), y(66));
-            canvas.drawPath(trunk, paint);
-            stroke(shade, 2.5f);
-            Path trunkLine = new Path();
-            trunkLine.moveTo(x(50), y(48));
-            trunkLine.cubicTo(x(52), y(60), x(60), y(64), x(68), y(64));
-            canvas.drawPath(trunkLine, paint);
-            // Gold crown with jewels
-            poly(new float[]{36, 22, 64, 22, 58, 6, 50, 0, 42, 6}, gold);
-            line(36, 22, 64, 22, deep, 3);
-            circle(50, 12, 3.5f, red);
-            circle(42, 17, 2.8f, "#177A2E");
-            circle(58, 17, 2.8f, "#177A2E");
-        }
-
-        private void drawModakam() {
-            String cream = "#FFF3D6", gold = "#F2B01E", deep = "#C75B12";
-            // Banana leaf under the plate
-            oval(6, 68, 94, 90, "#2E9E4F");
-            line(10, 79, 90, 79, "#177A2E", 2.5f);
-            // Brass plate with three modakams
-            oval(18, 66, 82, 84, gold);
-            oval(24, 68, 76, 80, "#D9940D");
-            float[] mx = {34, 50, 66};
-            for (float cxm : mx) {
-                poly(new float[]{cxm - 11, 70, cxm, 38, cxm + 11, 70}, cream);
-                line(cxm, 44, cxm - 6, 68, "#E4C98A", 2.5f);
-                line(cxm, 44, cxm + 6, 68, "#E4C98A", 2.5f);
-                circle(cxm, 37, 3, deep);
-            }
-            // Small oil lamp in front of the plate
-            poly(new float[]{38, 90, 62, 90, 56, 98, 44, 98}, "#8A5A00");
-            oval(46, 80, 54, 92, "#FFB300");
-            oval(48.5f, 84, 51.5f, 91, "#FFF3D6");
-        }
-
         private void drawVel() {
             String gold = "#F2B01E", deep = "#C75B12", red = "#C21807";
             // Soft glow behind the spear head
@@ -2073,33 +2023,6 @@ public class MainActivity extends Activity {
             circle(50, 90, 3, red);
         }
 
-
-        /** Pournami: a bright full moon with glow, craters and stars
-         *  in a night-blue disc. */
-        private void drawFullMoon() {
-            String night = "#1B2A57", night2 = "#26397A", cream = "#FFF6D0",
-                    glow = "#FFE9A0", crater = "#E6D7A0", star = "#FFFFFF";
-            circle(50, 50, 48, night);
-            circle(50, 50, 40, night2);
-            circle(50, 50, 33, "#3B4F94");
-            circle(50, 50, 29, glow);
-            circle(50, 50, 26, cream);
-            circle(41, 42, 5.5f, crater);
-            circle(58, 38, 3.5f, crater);
-            circle(57, 57, 7, crater);
-            circle(40, 61, 3.2f, crater);
-            circle(48, 50, 2.2f, crater);
-            circle(63, 48, 2f, crater);
-            // Twinkling four-point stars
-            float[][] st = {{16, 24}, {84, 22}, {20, 76}, {82, 74}, {50, 9}, {91, 50}, {9, 50}};
-            for (float[] q : st) {
-                line(q[0] - 3.5f, q[1], q[0] + 3.5f, q[1], star, 1.6f);
-                line(q[0], q[1] - 3.5f, q[0], q[1] + 3.5f, star, 1.6f);
-            }
-            // Soft rim light
-            stroke("#FFE9A0", 1.2f);
-            canvas.drawCircle(x(50), y(50), r(48), paint);
-        }
 
         /** Thiruvathirai (Arudra Darisanam): Nataraja dancing in the
          *  ring of fire. Bold dark silhouette on a gold disc so it
