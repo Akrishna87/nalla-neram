@@ -75,9 +75,9 @@ if [ -n "${RELEASE_KEYSTORE_B64:-}" ]; then
   echo "== Signing (private release key) =="
   RELEASE_KEYSTORE="$(mktemp)"
   trap 'rm -f "$RELEASE_KEYSTORE"' EXIT
-  # tr: a secret pasted with a stray line ending still works
-  printf '%s' "$RELEASE_KEYSTORE_B64" | tr -d '\r\n' | base64 -d > "$RELEASE_KEYSTORE"
-  RELEASE_KEYSTORE_PASSWORD="$(printf '%s' "${RELEASE_KEYSTORE_PASSWORD:-}" | tr -d '\r\n')"
+  # tr: a secret pasted with a stray space or line ending still works
+  printf '%s' "$RELEASE_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$RELEASE_KEYSTORE"
+  RELEASE_KEYSTORE_PASSWORD="$(printf '%s' "${RELEASE_KEYSTORE_PASSWORD:-}" | tr -d '[:space:]')"
   "$BT/apksigner" sign \
     --lineage signing/lineage.bin --rotation-min-sdk-version 28 \
     --ks "$KEYSTORE" --ks-pass pass:android \
